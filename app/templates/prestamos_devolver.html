@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registrar Devolución - Biblioteca</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body class="flex items-start justify-center p-6 pt-12">
+
+  <div class="glass w-full max-w-2xl rounded-2xl p-8 shadow-2xl animate-fade-in">
+    <div class="flex items-center gap-4 mb-6">
+      <div class="bg-indigo-600 p-3 rounded-xl text-white">
+        <i class="fa-solid fa-rotate-left text-2xl"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold text-slate-800">Registrar Devolución</h1>
+        <p class="text-slate-500 text-sm">Busque por NIE o DUI para ver los préstamos activos</p>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div
+      class="mb-4 p-4 rounded-xl flex items-center gap-3 {{ 'bg-rose-50 text-rose-700 border border-rose-200' if category == 'error' else 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+      <i class="fa-solid {{ 'fa-circle-exclamation' if category == 'error' else 'fa-circle-check' }}"></i>
+      <span class="font-medium">{{ message }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <!-- PASO 1: Búsqueda -->
+    <div class="mb-6">
+      <label class="block text-sm font-semibold text-slate-700 mb-2">NIE o DUI del Usuario</label>
+      <div class="flex gap-3">
+        <input type="text" id="input-documento" autocomplete="off"
+          class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none font-mono text-lg"
+          placeholder="Ej: 01234567-8 o NIE12345">
+        <button type="button" id="btn-buscar"
+          class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-semibold transition-all flex items-center gap-2">
+          <i class="fa-solid fa-magnifying-glass"></i> Buscar
+        </button>
+      </div>
+      <p id="mensaje-busqueda" class="mt-2 text-sm hidden"></p>
+    </div>
+
+    <!-- PASO 2: Resultados (Oculto inicialmente) -->
+    <div id="resultado-busqueda" class="hidden space-y-4">
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
+        <i class="fa-solid fa-user-check text-blue-600 text-xl"></i>
+        <div>
+          <p class="text-sm text-blue-600 font-semibold uppercase tracking-wider">Usuario Verificado</p>
+          <p class="text-lg font-bold text-slate-800" id="nombre-usuario"></p>
+        </div>
+      </div>
+
+      <div id="lista-prestamos" class="space-y-4">
+        <!-- Aquí se inyectan los préstamos con JS -->
+      </div>
+    </div>
+
+    <a href="{{ url_for('home.index') }}"
+      class="block text-center mt-8 text-sm text-slate-500 hover:text-indigo-600 font-medium">
+      <i class="fa-solid fa-arrow-left mr-1"></i> Volver al Dashboard
+    </a>
+  </div>
+
+  <script>
+    const inputDocumento = document.getElementById('input-documento');
+    const btnBuscar = document.getElementById('btn-buscar');
+    const mensajeBusqueda = document.getElementById('mensaje-busqueda');
+    const resultadoBusqueda = document.getElementById('resultado-busqueda');
+    const nombreUsuario = document.getElementById('nombre-usuario');
+    const listaPrestamos = document.getElementById('lista-prestamos');
+
+    btnBuscar.addEventListener('click', buscarPrestamos);
+    inputDocumento.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); buscarPrestamos(); }
+    });
+
+    async function buscarPrestamos() {
+      const doc = inputDocumento.value.trim();
+      if (!doc) return;
+
+      mensajeBusqueda.textContent = '🔍 Buscando...';
+      mensajeBusqueda.className = 'mt-2 text-sm text-slate-500';
+      mensajeBusqueda.classList.remove('hidden');
+      resultadoBusqueda.classList.add('hidden');
+
+      try {
+        const response = await fetch(`/prestamos/buscar_prestamos_ajax?documento=${encodeURIComponent(doc)}`);
+        const data = await response.json();
+
+        if (data.success) {
+          mensajeBusqueda.classList.add('hidden');
+          nombreUsuario.textContent = `${data.usuario.nombre} (${data.usuario.tipo})`;
+          resultadoBusqueda.classList.remove('hidden');
+          listaPrestamos.innerHTML = '';
+
+          if (data.prestamos.length === 0) {
+            listaPrestamos.innerHTML = `
+                            <div class="text-center p-6 bg-slate-50 rounded-xl border border-slate-200">
+                                <i class="fa-solid fa-check-circle text-emerald-500 text-3xl mb-2"></i>
+                                <p class="text-slate-600 font-medium">Este usuario no tiene préstamos activos.</p>
+                            </div>`;
+            return;
+          }
+
+          data.prestamos.forEach(p => {
+            const esMora = p.dias_mora > 0;
+            const colorMora = esMora ? 'rose' : 'emerald';
+            const textoMora = esMora ? `⚠️ RETRASADO por ${p.dias_mora} días` : '✅ A tiempo';
+
+            const librosHTML = p.libros.map(libro => `
+                            <div class="flex items-center justify-between bg-white rounded-lg p-3 border border-slate-200 mb-2">
+                                <div class="flex items-center gap-3 flex-1">
+                                    <i class="fa-solid fa-book text-indigo-500"></i>
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-slate-800 text-sm">${libro.titulo}</p>
+                                        <p class="text-xs text-slate-500 font-mono">${libro.codigo}</p>
+                                    </div>
+                                </div>
+                                <form action="/prestamos/devolver_libro" method="POST" class="inline">
+                                    <input type="hidden" name="prestamo_id" value="${p.prestamo_id}">
+                                    <input type="hidden" name="codigo_libro" value="${libro.codigo}">
+                                    <input type="hidden" name="beneficiario" value="${doc}">
+                                    <button type="submit" 
+                                            onclick="return confirm('¿Confirmar devolución de: ${libro.titulo}?')"
+                                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+                                        <i class="fa-solid fa-check"></i>
+                                        <span>Devolver</span>
+                                    </button>
+                                </form>
+                            </div>
+                        `).join('');
+
+            const prestamoHTML = `
+                            <div class="bg-white border-2 ${esMora ? 'border-rose-200' : 'border-emerald-200'} rounded-xl p-5 shadow-sm">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-500 uppercase">Préstamo #${p.prestamo_id}</p>
+                                        <p class="text-sm text-slate-600">Salida: ${p.fecha_salida} | Límite: ${p.fecha_devolucion_limite}</p>
+                                    </div>
+                                    <span class="bg-${colorMora}-50 text-${colorMora}-600 text-xs font-bold px-3 py-1 rounded-full border border-${colorMora}-200">
+                                        ${textoMora}
+                                    </span>
+                                </div>
+                                
+                                <div class="bg-slate-50 rounded-lg p-4 mb-4">
+                                    <h4 class="text-sm font-bold text-slate-700 mb-3">
+                                        <i class="fa-solid fa-books-medical mr-2"></i>Libros en este préstamo:
+                                    </h4>
+                                    ${librosHTML}
+                                </div>
+
+                                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700">
+                                    <i class="fa-solid fa-info-circle mr-2"></i>
+                                    <strong>Nota:</strong> Devuelve los libros individualmente según los vaya trayendo el usuario.
+                                </div>
+                            </div>
+                        `;
+            listaPrestamos.innerHTML += prestamoHTML;
+          });
+
+        } else {
+          mensajeBusqueda.textContent = `❌ ${data.mensaje}`;
+          mensajeBusqueda.className = 'mt-2 text-sm text-rose-600 font-semibold';
+          resultadoBusqueda.classList.add('hidden');
+        }
+      } catch (error) {
+        console.error(error);
+        mensajeBusqueda.textContent = '❌ Error de conexión con el servidor';
+        mensajeBusqueda.className = 'mt-2 text-sm text-rose-600 font-semibold';
+      }
+    }
+  </script>
+</body>
+
+</html>

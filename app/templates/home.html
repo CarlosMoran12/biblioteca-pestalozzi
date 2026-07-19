@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- === SECCIÓN DE ALERTAS === -->
+{% if alertas %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+    {% for alerta in alertas %}
+    <div
+        class="bg-white rounded-xl p-4 shadow-lg border-l-4 {% if alerta.tipo == 'warning' %}border-amber-500{% else %}border-blue-500{% endif %} flex items-center gap-3">
+        <i
+            class="fa-solid {{ alerta.icono }} text-2xl {% if alerta.tipo == 'warning' %}text-amber-500{% else %}text-blue-500{% endif %}"></i>
+        <span class="font-medium text-slate-700">{{ alerta.mensaje }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- === SECCIÓN 1: ESTADO DEL ACERVO === -->
+<p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 ml-1">ESTATUS DE INVENTARIO</p>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+
+    <!-- 1. Libros Registrados -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-blue-100 p-3 rounded-xl">
+                <i class="fa-solid fa-books text-blue-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-slate-800">{{ total_libros }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Libros Registrados</p>
+    </div>
+
+    <!-- 2. Disponibles -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-emerald-100 p-3 rounded-xl">
+                <i class="fa-solid fa-check-circle text-emerald-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-emerald-600">{{ disponibles }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Disponibles</p>
+    </div>
+
+    <!-- 3. Prestados -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-amber-100 p-3 rounded-xl">
+                <i class="fa-solid fa-clock text-amber-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-amber-600">{{ prestados }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Prestados</p>
+    </div>
+
+    <!-- 4. En Mora -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl {% if en_mora > 0 %}border-2 border-rose-500{% endif %}">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-rose-100 p-3 rounded-xl">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-rose-600">{{ en_mora }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">En Mora</p>
+    </div>
+</div>
+
+<!-- === SECCIÓN 2: ACTIVIDAD DE USUARIOS === -->
+<p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 ml-1">Actividad de Usuarios</p>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+
+    <!-- 5. Alumnos con Préstamos (Icono actualizado) -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-purple-100 p-3 rounded-xl">
+                <i class="fa-solid fa-user-graduate text-purple-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-purple-600">{{ alumnos_activos }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Alumnos con Préstamos</p>
+    </div>
+
+    <!-- 6. Profesores con Préstamos (NUEVO) -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-pink-100 p-3 rounded-xl">
+                <i class="fa-solid fa-chalkboard-user text-pink-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-pink-600">{{ profesores_activos }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Profesores con Préstamos</p>
+    </div>
+
+    <!-- 7. Préstamos de Hoy -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-cyan-100 p-3 rounded-xl">
+                <i class="fa-solid fa-calendar-day text-cyan-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-cyan-600">{{ prestamos_hoy }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Préstamos de Hoy</p>
+    </div>
+
+    <!-- 8. Libros este Mes -->
+    <div class="stat-card glass rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-indigo-100 p-3 rounded-xl">
+                <i class="fa-solid fa-calendar-plus text-indigo-600 text-2xl"></i>
+            </div>
+            <span class="text-3xl font-bold text-indigo-600">{{ libros_mes }}</span>
+        </div>
+        <p class="text-slate-500 font-medium">Libros este Mes</p>
+    </div>
+</div>
+
+<!-- === SECCIÓN 3: DESTACADO (Centrado para equilibrio visual) === -->
+<div class="flex justify-center mb-8">
+    <div
+        class="stat-card glass rounded-2xl p-6 shadow-xl w-full md:w-1/2 lg:w-1/3 text-center border border-yellow-200/50">
+        <div class="flex flex-col items-center justify-center">
+            <div class="bg-yellow-100 p-3 rounded-xl mb-3">
+                <i class="fa-solid fa-trophy text-yellow-600 text-2xl"></i>
+            </div>
+            <p class="text-slate-500 text-sm font-medium mb-1">Categoría más prestada</p>
+            <p class="text-2xl font-bold text-slate-800 truncate w-full">{{ cat_mas_prestada }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- === SECCIÓN 4: MAPA DE CALOR DE ESTANTES === -->
+<div class="glass rounded-2xl p-6 shadow-xl mb-6">
+    <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-warehouse text-indigo-600"></i>
+        Mapa de Calor de Estantes
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for estante in estantes %}
+        <div
+            class="bg-slate-50 rounded-xl p-4 border-2 {% if estante.porcentaje > 80 %}border-rose-500{% elif estante.porcentaje > 50 %}border-amber-500{% else %}border-emerald-500{% endif %}">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-slate-700">{{ estante.ubicacion }}</span>
+                <span
+                    class="text-2xl font-bold {% if estante.porcentaje > 80 %}text-rose-600{% elif estante.porcentaje > 50 %}text-amber-600{% else %}text-emerald-600{% endif %}">
+                    {{ estante.porcentaje }}%
+                </span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3">
+                <div class="h-3 rounded-full barra-estante {% if estante.porcentaje > 80 %}bg-rose-500{% else %}bg-slate-500{% endif %}"
+                    data-ancho="{{ estante.porcentaje }}%">
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">{{ estante.prestados }}/{{ estante.total_libros }} prestados</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // 1. Lee los porcentajes de los estantes y aplica el ancho
+        document.querySelectorAll('.barra-estante').forEach(barra => {
+            barra.style.width = barra.getAttribute('data-ancho');
+        });
+
+        // 2. Animación de números
+        const stats = document.querySelectorAll('.stat-card span');
+        stats.forEach(stat => {
+            const finalValue = parseInt(stat.textContent);
+            if (!isNaN(finalValue)) {
+                let currentValue = 0;
+                const increment = finalValue / 20;
+                const timer = setInterval(() => {
+                    currentValue += increment;
+                    if (currentValue >= finalValue) {
+                        stat.textContent = finalValue;
+                        clearInterval(timer);
+                    } else {
+                        stat.textContent = Math.floor(currentValue);
+                    }
+                }, 50);
+            }
+        });
+    });
+</script>
+{% endblock %}

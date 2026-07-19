@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuevo Préstamo - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-tipo {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .card-tipo:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+
+        .card-tipo.selected {
+            ring: 4px;
+            border-color: #4f46e5;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .avatar-verificado {
+            animation: slideIn 0.3s ease-out;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+
+    <div class="max-w-6xl mx-auto">
+        <div class="glass rounded-2xl p-6 mb-6 flex justify-between items-center shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="bg-indigo-600 p-4 rounded-2xl text-white">
+                    <i class="fa-solid fa-hand-holding-hand text-3xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-800">Nuevo Préstamo</h1>
+                    <p class="text-slate-500">Sistema polimórfico de préstamos</p>
+                </div>
+            </div>
+            <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-2xl"></i>
+            </a>
+        </div>
+
+        <div id="paso-tipo" class="mb-6">
+            <h2 class="text-xl font-bold text-white mb-4">1. Selecciona el tipo de préstamo</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                <div class="card-tipo glass rounded-2xl p-6 shadow-xl" data-tipo="Alumno">
+                    <div class="bg-blue-100 w-16 h-16 rounded-2xl flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-user-graduate text-blue-600 text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">🎓 Préstamo Alumno</h3>
+                    <p class="text-slate-500 text-sm mb-3">Restricciones estándar</p>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Máximo 3 libros</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Devolución en 25 días</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Requiere NIE registrado</li>
+                    </ul>
+                </div>
+
+                <div class="card-tipo glass rounded-2xl p-6 shadow-xl" data-tipo="Profesor">
+                    <div class="bg-purple-100 w-16 h-16 rounded-2xl flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-chalkboard-user text-purple-600 text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">👨‍🏫 Préstamo Profesor</h3>
+                    <p class="text-slate-500 text-sm mb-3">Plazos extendidos</p>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Máximo 10 libros</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Devolución en 35 días</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Requiere DUI registrado</li>
+                    </ul>
+                </div>
+
+                <div class="card-tipo glass rounded-2xl p-6 shadow-xl" data-tipo="Aula">
+                    <div class="bg-amber-100 w-16 h-16 rounded-2xl flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-school text-amber-600 text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">📦 Préstamo Aula</h3>
+                    <p class="text-slate-500 text-sm mb-3">Lectura masiva en clase</p>
+                    <ul class="text-xs text-slate-600 space-y-1">
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Hasta 40 libros</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Devolución hoy mismo</li>
+                        <li><i class="fa-solid fa-check text-emerald-500 mr-1"></i> Texto libre (sin registro)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="paso-formulario" class="glass rounded-2xl p-6 shadow-2xl hidden animate-slide-in">
+            <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-indigo-600"></i>
+                2. Datos del préstamo <span id="tipo-seleccionado" class="text-indigo-600"></span>
+            </h2>
+
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-slate-600 mb-2" id="label-beneficiario">
+                    Documento de Identidad
+                </label>
+                <div class="relative">
+                    <input type="text" id="input-beneficiario" autocomplete="off"
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none font-mono text-lg"
+                        placeholder="Escriba o escanee el documento">
+
+                    <div id="avatar-verificado"
+                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 avatar-verificado">
+                        <div
+                            class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span id="nombre-verificado" class="text-sm font-semibold text-emerald-700"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="mensaje-beneficiario" class="hidden mt-2 p-3 rounded-lg"></div>
+
+                <p class="text-xs text-slate-500 mt-1" id="help-beneficiario">
+                    El usuario debe estar registrado previamente
+                </p>
+
+                <!-- ========================================== -->
+                <!-- FASE 6: TARJETA DINÁMICA DE FECHA -->
+                <!-- ========================================== -->
+                <div id="tarjeta-fecha-devolucion"
+                    class="hidden mt-5 rounded-2xl shadow-sm animate-slide-in transition-all duration-300">
+
+                    <!-- MODO VISUALIZACIÓN (Se redibuja con JS según el tipo) -->
+                    <div id="fecha-modo-ver" class="p-5"></div>
+
+                    <!-- MODO EDICIÓN (Genérico y limpio) -->
+                    <div id="fecha-modo-editar" class="hidden p-5 bg-slate-50 border-t border-slate-100 rounded-b-2xl">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-start gap-4 flex-1">
+                                <div
+                                    class="bg-slate-200 text-slate-600 w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-calendar-days text-xl"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">📅
+                                        Seleccionar nueva fecha</p>
+                                    <div class="relative mt-1 max-w-xs">
+                                        <span
+                                            class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-lg">📅</span>
+                                        <input type="date" id="input-fecha-limite"
+                                            class="w-full pl-10 pr-4 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-slate-800 font-mono font-semibold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 mt-2 sm:mt-0">
+                                <button type="button" id="btn-aplicar-fecha"
+                                    class="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition-all shadow-sm">
+                                    <i class="fa-solid fa-check"></i>
+                                    <span>Aplicar</span>
+                                </button>
+                                <button type="button" id="btn-cancelar-fecha"
+                                    class="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                                    <i class="fa-solid fa-xmark"></i>
+                                    <span>Cancelar</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- ========================================== -->
+
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-slate-600 mb-2">
+                    <i class="fa-solid fa-barcode text-indigo-500 mr-1"></i> Escanear o escribir código del libro
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="input-codigo" autocomplete="off"
+                        class="flex-1 bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none font-mono text-lg"
+                        placeholder="Ej: 10683Literatura001">
+                    <button type="button" id="btn-agregar"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-semibold transition-all">
+                        <i class="fa-solid fa-plus"></i> Agregar
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-1" id="mensaje-busqueda"></p>
+            </div>
+
+            <div class="mb-6">
+                <h3 class="text-sm font-semibold text-slate-600 mb-3">
+                    Libros seleccionados: <span id="contador-libros" class="text-indigo-600">0</span>
+                </h3>
+                <div id="lista-libros" class="space-y-2 max-h-64 overflow-y-auto">
+                    <p class="text-slate-400 text-sm italic">Aún no has agregado libros...</p>
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-4 border-t border-slate-100">
+                <button type="button" id="btn-confirmar" disabled
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> Confirmar Préstamo
+                </button>
+                <button type="button" id="btn-cancelar"
+                    class="flex-1 bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold py-3 rounded-xl transition-all">
+                    <i class="fa-solid fa-xmark"></i> Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado
+        let tipoPrestamo = null;
+        let librosSeleccionados = [];
+        let usuarioVerificado = null;
+        let fechaLimiteISO = '';
+
+        const limites = { 'Alumno': 3, 'Profesor': 10, 'Aula': 40 };
+        const diasDevolucion = { 'Alumno': 25, 'Profesor': 35, 'Aula': 0 }; // 0 días para Aula (es hoy)
+        const labelsBeneficiario = {
+            'Alumno': { label: 'NIE del Alumno', placeholder: 'Ej: 12345678-9', help: 'El alumno debe estar registrado previamente' },
+            'Profesor': { label: 'DUI del Profesor', placeholder: 'Ej: 01234567-8', help: 'El profesor debe estar registrado previamente' },
+            'Aula': { label: 'Número de Aula / Sección', placeholder: 'Ej: Primer Año Técnico Sección B', help: 'Texto libre - no requiere registro' }
+        };
+
+        // --- UTILIDADES DE FECHA ---
+        function formatearFechaDDMMAAAA(fechaISO) {
+            if (!fechaISO) return '';
+            const [year, month, day] = fechaISO.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        function formatearFechaLarga(fechaISO) {
+            const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const fechaObj = new Date(fechaISO + 'T00:00:00');
+            return `${String(fechaObj.getDate()).padStart(2, '0')} de ${meses[fechaObj.getMonth()]} de ${fechaObj.getFullYear()}`;
+        }
+
+        // FASE 6: Renderizado dinámico de la tarjeta según el tipo
+        function renderizarTarjetaFecha(tipo, fechaISO) {
+            fechaLimiteISO = fechaISO;
+            const fechaObj = new Date(fechaISO + 'T00:00:00');
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const diferenciaMs = fechaObj - hoy;
+            const diasRestantes = Math.ceil(diferenciaMs / (1000 * 60 * 60 * 24));
+
+            const contenedor = document.getElementById('tarjeta-fecha-devolucion');
+            const modoVer = document.getElementById('fecha-modo-ver');
+
+            contenedor.classList.remove('hidden');
+            // Asegurar que el modo edición esté oculto al cambiar de tipo
+            document.getElementById('fecha-modo-editar').classList.add('hidden');
+
+            if (tipo === 'Aula') {
+                contenedor.className = 'mt-5 bg-gradient-to-br from-amber-50 via-white to-orange-50 border-2 border-amber-200 rounded-2xl shadow-sm animate-slide-in transition-all duration-300';
+                modoVer.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="bg-amber-100 text-amber-600 w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-school text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-amber-600 uppercase tracking-wider mb-1">🏫 Préstamo para Aula</p>
+                                <p class="text-lg font-bold text-slate-800 mt-1 leading-snug">
+                                    Debe devolverse <span class="text-amber-600 font-black">HOY</span> antes de las <span class="text-amber-600 font-black">6:00 PM</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-cambiar-fecha" class="group flex items-center gap-2 px-4 py-2 bg-white border border-amber-200 hover:border-amber-400 hover:bg-amber-100 text-amber-700 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                                <i class="fa-solid fa-pen-to-square text-amber-400 group-hover:text-amber-600 transition-colors"></i>
+                                <span>Cambiar fecha</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Alumno o Profesor
+                const isProfesor = tipo === 'Profesor';
+                const themeColor = isProfesor ? 'purple' : 'indigo';
+                const themeText = isProfesor ? 'text-purple-600' : 'text-indigo-600';
+                const themeBg = isProfesor ? 'bg-purple-100' : 'bg-indigo-100';
+                const themeBorder = isProfesor ? 'border-purple-200' : 'border-indigo-200';
+                const themeGradient = isProfesor ? 'from-purple-50 via-white to-fuchsia-50' : 'from-indigo-50 via-white to-purple-50';
+
+                contenedor.className = `mt-5 p-5 bg-gradient-to-br ${themeGradient} border-2 ${themeBorder} rounded-2xl shadow-sm animate-slide-in transition-all duration-300`;
+                modoVer.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="${themeBg} ${themeText} w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-calendar-check text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold ${themeText} uppercase tracking-wider mb-1">📅 Fecha estimada de devolución</p>
+                                <p class="text-2xl font-bold text-slate-800 mt-1">${formatearFechaLarga(fechaISO)}</p>
+                                <p class="text-sm text-slate-600 mt-1 font-medium">⏰ <span class="font-bold ${themeText}">${diasRestantes} días</span></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-cambiar-fecha" class="group flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:border-${themeColor}-300 hover:bg-${themeColor}-50 text-slate-600 hover:${themeText} rounded-xl text-sm font-semibold transition-all shadow-sm">
+                                <i class="fa-solid fa-pen-to-square text-slate-400 group-hover:${themeText} transition-colors"></i>
+                                <span>Cambiar fecha</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Re-adjuntar el evento al botón recién creado
+            document.getElementById('btn-cambiar-fecha').addEventListener('click', () => {
+                document.getElementById('fecha-modo-ver').classList.add('hidden');
+                document.getElementById('fecha-modo-editar').classList.remove('hidden');
+                document.getElementById('input-fecha-limite').value = fechaLimiteISO;
+                if (document.getElementById('input-fecha-limite').showPicker) {
+                    document.getElementById('input-fecha-limite').showPicker();
+                }
+            });
+        }
+
+        function configurarFechaPorDefecto(tipo) {
+            const dias = diasDevolucion[tipo] || 3;
+            const fechaFutura = new Date();
+            fechaFutura.setDate(fechaFutura.getDate() + dias);
+
+            const year = fechaFutura.getFullYear();
+            const month = String(fechaFutura.getMonth() + 1).padStart(2, '0');
+            const day = String(fechaFutura.getDate()).padStart(2, '0');
+            const fechaISO = `${year}-${month}-${day}`;
+
+            renderizarTarjetaFecha(tipo, fechaISO);
+        }
+
+        // Eventos del modo edición
+        document.getElementById('btn-cancelar-fecha').addEventListener('click', () => {
+            document.getElementById('fecha-modo-editar').classList.add('hidden');
+            document.getElementById('fecha-modo-ver').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-aplicar-fecha').addEventListener('click', () => {
+            const nuevaFecha = document.getElementById('input-fecha-limite').value;
+            if (nuevaFecha) {
+                renderizarTarjetaFecha(tipoPrestamo, nuevaFecha);
+            }
+        });
+
+        // PASO 1: Selección de tipo
+        document.querySelectorAll('.card-tipo').forEach(card => {
+            card.addEventListener('click', function () {
+                tipoPrestamo = this.dataset.tipo;
+
+                document.querySelectorAll('.card-tipo').forEach(c => c.classList.remove('ring-4', 'ring-indigo-500'));
+                this.classList.add('ring-4', 'ring-indigo-500');
+
+                document.getElementById('paso-formulario').classList.remove('hidden');
+                document.getElementById('tipo-seleccionado').textContent = `(${tipoPrestamo})`;
+
+                const config = labelsBeneficiario[tipoPrestamo];
+                document.getElementById('label-beneficiario').textContent = config.label;
+                document.getElementById('input-beneficiario').placeholder = config.placeholder;
+                document.getElementById('help-beneficiario').textContent = config.help;
+
+                usuarioVerificado = null;
+                document.getElementById('avatar-verificado').classList.add('hidden');
+                document.getElementById('mensaje-beneficiario').classList.add('hidden');
+                document.getElementById('input-beneficiario').value = '';
+                document.getElementById('input-beneficiario').focus();
+
+                const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
+                if (tarjetaInfo) tarjetaInfo.remove();
+
+                // FASE 6: Configurar y mostrar la tarjeta visual dinámica
+                configurarFechaPorDefecto(tipoPrestamo);
+
+                document.getElementById('paso-formulario').scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // PASO 2: Búsqueda AJAX de usuario (con debounce)
+        let debounceUsuario;
+        const inputBeneficiario = document.getElementById('input-beneficiario');
+        const avatarVerificado = document.getElementById('avatar-verificado');
+        const mensajeBeneficiario = document.getElementById('mensaje-beneficiario');
+
+        inputBeneficiario.addEventListener('input', function () {
+            const valor = this.value.trim();
+            const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
+
+            if (tipoPrestamo === 'Aula') {
+                avatarVerificado.classList.add('hidden');
+                mensajeBeneficiario.classList.add('hidden');
+                usuarioVerificado = valor;
+                if (tarjetaInfo) tarjetaInfo.remove();
+                return;
+            }
+
+            clearTimeout(debounceUsuario);
+
+            if (valor.length < 5) {
+                avatarVerificado.classList.add('hidden');
+                mensajeBeneficiario.classList.add('hidden');
+                usuarioVerificado = null;
+                if (tarjetaInfo) tarjetaInfo.remove();
+                return;
+            }
+
+            debounceUsuario = setTimeout(() => buscarUsuario(valor), 400);
+        });
+
+        function mostrarTarjetaUsuario(usuario) {
+            const tarjetaExistente = document.getElementById('tarjeta-info-usuario');
+            if (tarjetaExistente) tarjetaExistente.remove();
+
+            const tarjetaHTML = `
+                <div id="tarjeta-info-usuario" class="mt-4 p-5 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl animate-slide-in">
+                    <div class="flex items-start gap-4">
+                        <div class="bg-blue-600 text-white p-4 rounded-2xl">
+                            <i class="fa-solid fa-user text-3xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-slate-800 text-xl">${usuario.nombre_completo}</h3>
+                            <p class="text-slate-600 text-sm">
+                                <i class="fa-solid fa-graduation-cap mr-1"></i>${usuario.tipo} 
+                                ${usuario.grado ? `• ${usuario.grado}` : ''} 
+                                ${usuario.seccion ? `Sección ${usuario.seccion}` : ''}
+                            </p>
+                            <div class="grid grid-cols-3 gap-3 mt-3">
+                                <div class="bg-white bg-opacity-70 rounded-lg p-2 text-center">
+                                    <div class="text-2xl font-bold text-indigo-600">${usuario.total_prestamos || 0}</div>
+                                    <div class="text-xs text-slate-600">Libros prestados</div>
+                                </div>
+                                <div class="bg-white bg-opacity-70 rounded-lg p-2 text-center">
+                                    <div class="text-2xl font-bold text-emerald-600">${usuario.multas || 0}</div>
+                                    <div class="text-xs text-slate-600">Multas</div>
+                                </div>
+                                <div class="bg-white bg-opacity-70 rounded-lg p-2 text-center">
+                                    <div class="text-sm font-semibold text-slate-700">${usuario.dias_ultimo_prestamo || 'N/A'}</div>
+                                    <div class="text-xs text-slate-600">Último préstamo</div>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="/usuarios/perfil/${usuario.id}" target="_blank" class="text-blue-600 hover:text-blue-800">
+                            <i class="fa-solid fa-external-link-alt text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+            document.getElementById('input-beneficiario').insertAdjacentHTML('afterend', tarjetaHTML);
+        }
+        async function buscarUsuario(documento) {
+            mensajeBeneficiario.classList.add('hidden');
+            avatarVerificado.classList.add('hidden');
+            const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
+
+            // ✅ NUEVO: Validación estricta de formato ANTES de buscar
+            if (tipoPrestamo === 'Alumno') {
+                // Si tiene guión, es formato DUI, lo rechazamos para alumnos
+                if (documento.includes('-')) {
+                    mostrarErrorBeneficiario("Para Alumnos debes ingresar el NIE (sin guión). El formato DUI (00000000-0) no es válido aquí.");
+                    return;
+                }
+            } else if (tipoPrestamo === 'Profesor') {
+                // Validar formato exacto de DUI: 8 números, guión, 1 número
+                const regexDUI = /^\d{8}-\d{1}$/;
+                if (!regexDUI.test(documento)) {
+                    mostrarErrorBeneficiario("Para Profesores el DUI debe tener el formato exacto: 00000000-0");
+                    return;
+                }
+            }
+
+            try {
+                const response = await fetch(`/usuarios/buscar_ajax?documento=${encodeURIComponent(documento)}`);
+
+                if (!response.ok) {
+                    throw new Error(`Error del servidor: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // ✅ Doble verificación: ¿El tipo de usuario coincide con el formulario?
+                    if (data.usuario.tipo !== tipoPrestamo) {
+                        mostrarErrorBeneficiario(`⚠️ Este documento pertenece a un(a) ${data.usuario.tipo}, no a un(a) ${tipoPrestamo}.`);
+                        return;
+                    }
+
+                    usuarioVerificado = documento;
+                    document.getElementById('nombre-verificado').textContent = data.usuario.nombre_completo;
+                    avatarVerificado.classList.remove('hidden');
+                    mensajeBeneficiario.classList.add('hidden');
+                    mostrarTarjetaUsuario(data.usuario);
+                } else {
+                    usuarioVerificado = null;
+                    avatarVerificado.classList.add('hidden');
+                    if (tarjetaInfo) tarjetaInfo.remove();
+
+                    mensajeBeneficiario.innerHTML = `
+                <div class="flex items-center gap-2 text-rose-700">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span class="font-semibold">Usuario no registrado</span>
+                </div>
+                <p class="text-sm text-rose-600 mt-1">
+                    <a href="/usuarios/nuevo?documento=${encodeURIComponent(documento)}&tipo=${tipoPrestamo}" 
+                       class="underline font-semibold hover:text-rose-800">
+                       <i class="fa-solid fa-user-plus mr-1"></i> Regístralo como Nuevo Usuario
+                    </a>
+                </p>
+            `;
+                    mensajeBeneficiario.className = 'mt-2 p-3 rounded-lg bg-rose-50 border border-rose-200';
+                    mensajeBeneficiario.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error al buscar usuario:', error);
+                mostrarErrorBeneficiario("Error de conexión al verificar el usuario.");
+            }
+        }
+
+        // Función auxiliar para mostrar errores en rojo
+        function mostrarErrorBeneficiario(mensaje) {
+            usuarioVerificado = null;
+            avatarVerificado.classList.add('hidden');
+            const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
+            if (tarjetaInfo) tarjetaInfo.remove();
+
+            mensajeBeneficiario.innerHTML = `
+        <div class="flex items-center gap-2 text-rose-700">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span class="font-semibold">${mensaje}</span>
+        </div>
+    `;
+            mensajeBeneficiario.className = 'mt-2 p-3 rounded-lg bg-rose-50 border border-rose-200';
+            mensajeBeneficiario.classList.remove('hidden');
+        }
+
+        // PASO 3: Búsqueda AJAX de libros
+        const inputCodigo = document.getElementById('input-codigo');
+        const btnAgregar = document.getElementById('btn-agregar');
+        const mensajeBusqueda = document.getElementById('mensaje-busqueda');
+        async function buscarLibro(codigo) {
+            if (!codigo.trim()) return;
+
+            mensajeBusqueda.textContent = '🔍 Buscando...';
+            mensajeBusqueda.className = 'text-xs text-slate-500 mt-1';
+
+            try {
+                const response = await fetch(`/prestamos/buscar_libro?codigo=${encodeURIComponent(codigo)}`);
+
+                // ✅ NUEVO: Detectar si el servidor devolvió un error 500 (fallo de Python/SQL)
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error("🚨 ERROR REAL DEL SERVIDOR:", errorText); // Esto se verá en la consola F12
+                    throw new Error(`El servidor falló con código ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    agregarLibroLista(data.libro);
+                    inputCodigo.value = '';
+                    mensajeBusqueda.textContent = '';
+                } else {
+                    mensajeBusqueda.textContent = `❌ ${data.mensaje}`;
+                    mensajeBusqueda.className = 'text-xs text-rose-500 mt-1 font-semibold';
+                }
+            } catch (error) {
+                console.error('🚨 Error detallado en el navegador:', error);
+                mensajeBusqueda.textContent = '❌ Error al buscar. Abre la consola (F12) para ver el motivo real.';
+                mensajeBusqueda.className = 'text-xs text-rose-500 mt-1 font-semibold';
+            }
+        }
+        btnAgregar.addEventListener('click', () => buscarLibro(inputCodigo.value));
+
+        inputCodigo.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                buscarLibro(inputCodigo.value);
+            }
+        });
+
+        function agregarLibroLista(libro) {
+            const maxLibros = limites[tipoPrestamo];
+
+            if (librosSeleccionados.length >= maxLibros) {
+                alert(`⚠️ Límite alcanzado: máximo ${maxLibros} libros`);
+                return;
+            }
+
+            if (librosSeleccionados.some(l => l.codigo === libro.codigo)) {
+                alert('⚠️ Este libro ya está en la lista');
+                return;
+            }
+
+            librosSeleccionados.push(libro);
+            renderizarLista();
+            inputCodigo.focus();
+        }
+
+        function renderizarLista() {
+            const lista = document.getElementById('lista-libros');
+            const contador = document.getElementById('contador-libros');
+            const btnConfirmar = document.getElementById('btn-confirmar');
+
+            contador.textContent = librosSeleccionados.length;
+            btnConfirmar.disabled = librosSeleccionados.length === 0;
+
+            if (librosSeleccionados.length === 0) {
+                lista.innerHTML = '<p class="text-slate-400 text-sm italic">Aún no has agregado libros...</p>';
+                return;
+            }
+
+            lista.innerHTML = librosSeleccionados.map((libro, index) => `
+                <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-200">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-indigo-100 w-10 h-10 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-book text-indigo-600"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-800 text-sm">${libro.titulo}</p>
+                            <p class="text-xs text-slate-500">${libro.codigo} • ${libro.autor}</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="eliminarLibro(${index})" 
+                        class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-2 rounded-lg transition-all">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.eliminarLibro = function (index) {
+            librosSeleccionados.splice(index, 1);
+            renderizarLista();
+        };
+
+        // PASO 4 y 7: Confirmar préstamo con fecha_limite formateada
+        document.getElementById('btn-confirmar').addEventListener('click', async () => {
+            const beneficiario = document.getElementById('input-beneficiario').value.trim();
+
+            if (tipoPrestamo !== 'Aula' && !usuarioVerificado) {
+                alert('⚠️ Debe verificar un usuario registrado antes de continuar');
+                return;
+            }
+
+            if (!beneficiario) {
+                alert('⚠️ Ingresa el documento o aula');
+                return;
+            }
+
+            if (librosSeleccionados.length === 0) {
+                alert('⚠️ Agrega al menos un libro');
+                return;
+            }
+
+            const btnConfirmar = document.getElementById('btn-confirmar');
+            btnConfirmar.disabled = true;
+            btnConfirmar.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Procesando...';
+
+            try {
+                const response = await fetch('/prestamos/registrar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        tipo_prestamo: tipoPrestamo,
+                        beneficiario: beneficiario,
+                        // FASE 7: Envía la fecha automática o la modificada en formato DD/MM/YYYY
+                        fecha_limite: formatearFechaDDMMAAAA(fechaLimiteISO),
+                        libros: librosSeleccionados.map(l => l.codigo)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert(`✅ ${data.mensaje}`);
+                    window.location.href = '/';
+                } else {
+                    alert(`❌ ${data.mensaje}`);
+                    btnConfirmar.disabled = false;
+                    btnConfirmar.innerHTML = '<i class="fa-solid fa-check"></i> Confirmar Préstamo';
+                }
+            } catch (error) {
+                alert('❌ Error de conexión');
+                btnConfirmar.disabled = false;
+                btnConfirmar.innerHTML = '<i class="fa-solid fa-check"></i> Confirmar Préstamo';
+            }
+        });
+
+        document.getElementById('btn-cancelar').addEventListener('click', () => {
+            if (confirm('¿Cancelar el préstamo?')) {
+                window.location.href = '/';
+            }
+        });
+    </script>
+</body>
+
+</html>

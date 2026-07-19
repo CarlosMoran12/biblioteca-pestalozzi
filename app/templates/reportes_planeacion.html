@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Planeación Bibliotecaria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- FullCalendar CSS & JS -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+        }
+
+        /* Estilos personalizados para FullCalendar */
+        .fc {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .fc-toolbar-title {
+            font-size: 1.25rem !important;
+            font-weight: 700 !important;
+            color: #1e293b !important;
+        }
+
+        .fc-button-primary {
+            background-color: #4f46e5 !important;
+            border-color: #4f46e5 !important;
+        }
+
+        .fc-button-primary:hover {
+            background-color: #4338ca !important;
+        }
+
+        .fc-event {
+            border: none !important;
+            border-radius: 4px !important;
+            padding: 2px 4px !important;
+            font-size: 0.75rem !important;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Navegación -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                <h1 class="text-2xl font-bold text-slate-800">Centro de Reportes</h1>
+                <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700"><i
+                        class="fa-solid fa-xmark text-2xl"></i></a>
+            </div>
+            <nav class="flex gap-6 border-b border-slate-200 flex-wrap">
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.dashboard' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Dashboard</a>
+
+                <a href="{{ url_for('reportes.rankings') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.rankings' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Rankings</a>
+
+                <a href="{{ url_for('reportes.estadisticas') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.estadisticas' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Estadísticas</a>
+
+                <a href="{{ url_for('reportes.prestamos_vencidos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_vencidos' %}active text-rose-600{% else %}text-rose-600{% endif %}">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Vencidos
+                </a>
+
+                <a href="{{ url_for('reportes.libros_sin_prestar') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.libros_sin_prestar' %}active text-amber-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-book-slash mr-1"></i> Sin Préstamos
+                </a>
+
+                <a href="{{ url_for('reportes.prestamos_activos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_activos' %}active text-emerald-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand mr-1"></i> Activos
+                </a>
+
+                <a href="{{ url_for('reportes.planeacion') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.planeacion' %}active text-purple-600{% else %}text-purple-600{% endif %}">
+                    <i class="fa-solid fa-chess mr-1"></i> Planeación
+                </a>
+
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.resumen_mensual' %}active text-indigo-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-file-lines mr-1"></i> Resumen Mensual
+                </a>
+            </nav>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- COLUMNA IZQUIERDA: Calendario (ocupa 2/3) -->
+            <div class="lg:col-span-2 glass rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-purple-600"></i> Calendario de Actividad
+                </h2>
+                <div id='calendar' class="bg-white p-4 rounded-xl shadow-inner"></div>
+                <div class="flex gap-4 mt-4 text-xs text-slate-600 justify-center">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                        Préstamo</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                        Devolución Próxima</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        Devolución Vencida</span>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: Metas de Lectura (ocupa 1/3) -->
+            <div class="glass rounded-2xl p-6 shadow-xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-bullseye text-indigo-600"></i> Metas {{ anio }}
+                    </h2>
+                    <button onclick="editarMeta()"
+                        class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg transition-colors">
+                        <i class="fa-solid fa-pen mr-1"></i> Editar
+                    </button>
+                </div>
+
+                <div class="space-y-6">
+                    {% for meta in metas %}
+                    <div>
+                        <div class="flex justify-between items-end mb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-{{ meta.color }}-100 p-2 rounded-lg text-{{ meta.color }}-600">
+                                    <i class="fa-solid {{ meta.icono }}"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-800">{{ meta.tipo }}</p>
+                                    <p class="text-xs text-slate-500">
+                                        <span class="font-semibold text-{{ meta.color }}-600">{{ meta.actual }}</span>
+                                        de {{ meta.objetivo }}
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="text-lg font-bold text-slate-700">{{ meta.porcentaje }}%</span>
+                        </div>
+
+                        <!-- Barra de Progreso -->
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div class="bg-{{ meta.color }}-500 h-3 rounded-full transition-all duration-1000 ease-out"
+                                style="width: {{ meta.porcentaje }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Resumen Rápido -->
+                <div class="mt-8 p-4 bg-purple-50 rounded-xl border border-purple-100">
+                    <h3 class="font-bold text-purple-800 text-sm mb-2"><i class="fa-solid fa-lightbulb mr-1"></i>
+                        Insight del Sistema</h3>
+                    <p class="text-xs text-purple-700 leading-relaxed">
+                        {% set meta_principal = metas[0] %}
+                        {% if meta_principal.porcentaje >= 80 %}
+                        ¡Excelente progreso! Están a punto de alcanzar la meta anual de préstamos. Mantengan el ritmo.
+                        {% elif meta_principal.porcentaje >= 50 %}
+                        Buen avance a mitad de año. Consideren promover las categorías con menor movimiento.
+                        {% else %}
+                        El ritmo de préstamos está por debajo de lo esperado. Se recomiendan actividades de fomento a la
+                        lectura.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Editar Metas -->
+    <div id="modalMetas"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+            <h3 class="text-xl font-bold text-slate-800 mb-4">Editar Metas {{ anio }}</h3>
+            <form id="formMetas" class="space-y-4">
+                {% for meta in metas %}
+                <div>
+                    <label class="block text-sm font-semibold text-slate-600 mb-1">{{ meta.tipo }}</label>
+                    <input type="number" name="{{ meta.clave }}" value="{{ meta.objetivo }}"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none">
+                </div>
+                {% endfor %}
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="document.getElementById('modalMetas').classList.add('hidden')"
+                        class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg font-semibold transition-all">Cancelar</button>
+                    <button type="submit"
+                        class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2 rounded-lg font-semibold transition-all">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 1. Inicializar FullCalendar
+        document.addEventListener('DOMContentLoaded', function () {
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'es',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek'
+                },
+                events: '/reportes/api/eventos-calendario',
+                eventClick: function (info) {
+                    alert('Detalle: ' + info.event.title + '\nFecha: ' + info.event.start.toLocaleDateString());
+                }
+            });
+            calendar.render();
+        });
+
+        // 2. Lógica del Modal de Metas
+        function editarMeta() {
+            document.getElementById('modalMetas').classList.remove('hidden');
+        }
+
+        document.getElementById('formMetas').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+
+            // Actualizar cada meta
+            for (let [tipo, objetivo] of formData.entries()) {
+                await fetch('/reportes/api/actualizar-meta', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ anio: {{ anio }}, tipo: tipo, objetivo: parseInt(objetivo) })
+                });
+            }
+
+        alert('Metas actualizadas correctamente');
+        location.reload();
+        });
+    </script>
+</body>
+
+</html>

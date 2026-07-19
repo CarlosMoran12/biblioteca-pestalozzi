@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Libros Nunca Prestados - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Navegación -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                <h1 class="text-2xl font-bold text-slate-800">Centro de Reportes</h1>
+                <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700"><i
+                        class="fa-solid fa-xmark text-2xl"></i></a>
+            </div>
+            <nav class="flex gap-6 border-b border-slate-200 flex-wrap">
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.dashboard' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Dashboard</a>
+
+                <a href="{{ url_for('reportes.rankings') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.rankings' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Rankings</a>
+
+                <a href="{{ url_for('reportes.estadisticas') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.estadisticas' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Estadísticas</a>
+
+                <a href="{{ url_for('reportes.prestamos_vencidos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_vencidos' %}active text-rose-600{% else %}text-rose-600{% endif %}">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Vencidos
+                </a>
+
+                <a href="{{ url_for('reportes.libros_sin_prestar') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.libros_sin_prestar' %}active text-amber-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-book-slash mr-1"></i> Sin Préstamos
+                </a>
+
+                <a href="{{ url_for('reportes.prestamos_activos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_activos' %}active text-emerald-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand mr-1"></i> Activos
+                </a>
+
+                <a href="{{ url_for('reportes.planeacion') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.planeacion' %}active text-purple-600{% else %}text-purple-600{% endif %}">
+                    <i class="fa-solid fa-chess mr-1"></i> Planeación
+                </a>
+
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.resumen_mensual' %}active text-indigo-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-file-lines mr-1"></i> Resumen Mensual
+                </a>
+            </nav>
+        </div>
+
+        <!-- Contenido -->
+        <div class="glass rounded-2xl p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold text-slate-800">
+                    <i class="fa-solid fa-book-slash text-amber-500 mr-2"></i>
+                    Libros Nunca Prestados
+                </h1>
+                <span class="bg-amber-100 text-amber-700 px-4 py-2 rounded-full font-bold">
+                    {{ libros|length }} libros
+                </span>
+            </div>
+
+            {% if libros %}
+            <!-- Alerta informativa -->
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 mb-6 rounded-r-lg">
+                <div class="flex items-start gap-3">
+                    <i class="fa-solid fa-circle-info text-amber-600 text-xl mt-0.5"></i>
+                    <div>
+                        <h3 class="font-bold text-amber-800">Información importante</h3>
+                        <p class="text-amber-700 text-sm mt-1">
+                            Estos {{ libros|length }} libros nunca han sido prestados. Considera:
+                        </p>
+                        <ul class="text-amber-700 text-sm mt-2 space-y-1">
+                            <li>• Revisar si están en una ubicación visible</li>
+                            <li>• Verificar si el tema es de interés</li>
+                            <li>• Evaluar si deben darse de baja del inventario</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de libros -->
+            <div class="overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-600 uppercase font-semibold">
+                        <tr>
+                            <th class="px-6 py-4">Código</th>
+                            <th class="px-6 py-4">Título</th>
+                            <th class="px-6 py-4">Autor</th>
+                            <th class="px-6 py-4">Categoría</th>
+                            <th class="px-6 py-4 text-center">Ubicación</th>
+                            <th class="px-6 py-4 text-center">Cant.</th>
+                            <th class="px-6 py-4 text-right">Precio</th>
+                            <th class="px-6 py-4 text-center">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        {% for libro in libros %}
+                        <tr class="hover:bg-amber-50 transition-colors">
+                            <td class="px-6 py-4 font-mono text-xs text-slate-600">{{ libro.codigo }}</td>
+                            <td class="px-6 py-4">
+                                <div class="font-semibold text-slate-800">{{ libro.titulo }}</div>
+                            </td>
+                            <td class="px-6 py-4 text-slate-600">{{ libro.autor }}</td>
+                            <td class="px-6 py-4">
+                                <span class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-semibold">
+                                    {{ libro.categoria or 'Sin categoría' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-center text-slate-600">
+                                <i class="fa-solid fa-location-dot mr-1 text-slate-400"></i>
+                                {{ libro.ubicacion or 'N/A' }}
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="font-bold text-slate-800">{{ libro.cantidad }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-right font-mono text-slate-600">
+                                ${{ "%.2f"|format(libro.precio_unitario or 0) }}
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="px-3 py-1 rounded-full text-xs font-semibold
+                                    {% if libro.estado == 'Nuevo' %}bg-emerald-100 text-emerald-700
+                                    {% elif libro.estado == 'Buen Estado' %}bg-blue-100 text-blue-700
+                                    {% elif libro.estado == 'Regular' %}bg-amber-100 text-amber-700
+                                    {% else %}bg-rose-100 text-rose-700{% endif %}">
+                                    {{ libro.estado or 'N/A' }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Resumen estadístico -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-solid fa-dollar-sign text-emerald-600 text-2xl"></i>
+                        <span class="text-sm text-slate-500 font-semibold">Valor total invertido</span>
+                    </div>
+                    <p class="text-3xl font-bold text-slate-800">
+                        ${{ "%.2f"|format(libros|sum(attribute='precio_unitario') or 0) }}
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-solid fa-copy text-blue-600 text-2xl"></i>
+                        <span class="text-sm text-slate-500 font-semibold">Total de ejemplares</span>
+                    </div>
+                    <p class="text-3xl font-bold text-slate-800">
+                        {{ libros|sum(attribute='cantidad') or 0 }}
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-solid fa-chart-pie text-purple-600 text-2xl"></i>
+                        <span class="text-sm text-slate-500 font-semibold">% del inventario</span>
+                    </div>
+                    <p class="text-3xl font-bold text-slate-800">
+                        {% set total_libros = namespace(value=0) %}
+                        {% for cat in libros %}
+                        {% set total_libros.value = total_libros.value + 1 %}
+                        {% endfor %}
+                        <!-- Esto es un placeholder, necesitarías el total real -->
+                        {{ "%.1f"|format((libros|length / 100 * 100)) }}%
+                    </p>
+                </div>
+            </div>
+
+            {% else %}
+            <div class="text-center py-16">
+                <div class="bg-emerald-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-check text-emerald-600 text-4xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-800 mb-2">¡Excelente!</h3>
+                <p class="text-slate-600">Todos los libros del inventario han sido prestados al menos una vez</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Institucional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .glow {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-6">
+    <div class="max-w-7xl mx-auto">
+
+        <!-- BARRA DE NAVEGACIÓN CON BUSCADOR UNIVERSAL -->
+        <nav class="relative z-50 glass rounded-2xl p-4 mb-6 shadow-xl flex flex-col md:flex-row items-center gap-4">
+
+            <!-- 1. Logo y Título -->
+            <div class="flex items-center gap-4 flex-shrink-0">
+                <div class="bg-indigo-600 p-3 rounded-xl text-white glow">
+                    <i class="fa-solid fa-book-open-reader text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-800 leading-none">Biblioteca Pestalozzi</h1>
+                    <p class="text-xs text-slate-500 font-medium mt-1">Panel de Control • {{ fecha_actual }}</p>
+                </div>
+            </div>
+
+            <!-- 2. BUSCADOR UNIVERSAL (NUEVO) -->
+            <div class="relative flex-1 w-full md:max-w-xl">
+                <div class="relative">
+                    <input type="text" id="buscador-universal" placeholder="🔍 Buscar usuarios, libros, préstamos..."
+                        class="w-full px-4 py-2.5 pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        autocomplete="off">
+                    <i
+                        class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                </div>
+
+                <!-- Contenedor de Resultados Desplegables -->
+                <div id="resultados-busqueda"
+                    class="hidden absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 max-h-[60vh] overflow-y-auto">
+                </div>
+            </div>
+
+            <!-- 3. Enlaces de Navegación -->
+            <div class="flex items-center gap-2 flex-shrink-0 flex-wrap justify-center">
+                <a href="{{ url_for('home.index') }}"
+                    class="px-4 py-2 rounded-xl font-medium transition-all {% if request.endpoint == 'home.index' %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                    <i class="fa-solid fa-house mr-2"></i>Dashboard
+                </a>
+                <a href="{{ url_for('inventario.index') }}"
+                    class="px-4 py-2 rounded-xl font-medium transition-all {% if 'inventario' in request.endpoint %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                    <i class="fa-solid fa-books mr-2"></i>Inventario
+                </a>
+
+                <div class="relative group">
+                    <button
+                        class="px-4 py-2 rounded-xl font-medium text-slate-600 hover:bg-slate-100 transition-all flex items-center">
+                        <i class="fa-solid fa-hand-holding-hand mr-2"></i>Préstamos<i
+                            class="fa-solid fa-chevron-down ml-2 text-xs opacity-50"></i>
+                    </button>
+                    <div
+                        class="absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 p-2">
+                        <a href="{{ url_for('prestamos.nuevo_prestamo_form') }}"
+                            class="flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-50 text-slate-700 hover:text-indigo-600"><i
+                                class="fa-solid fa-plus-circle mr-3"></i>Nuevo Préstamo</a>
+                        <a href="{{ url_for('prestamos.devolver_form') }}"
+                            class="flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-50 text-slate-700 hover:text-emerald-600"><i
+                                class="fa-solid fa-rotate-left mr-3"></i>Registrar Devolución</a>
+                        <a href="{{ url_for('prestamos.historial') }}"
+                            class="flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-50 text-slate-700 hover:text-blue-600"><i
+                                class="fa-solid fa-clock-rotate-left mr-3"></i>Historial</a>
+                        <a href="{{ url_for('prestamos.vencidos') }}"
+                            class="flex items-center px-4 py-2.5 rounded-lg hover:bg-slate-50 text-slate-700 hover:text-rose-600"><i
+                                class="fa-solid fa-triangle-exclamation mr-3"></i>Vencidos</a>
+                    </div>
+                </div>
+
+                <a href="{{ url_for('usuarios.lista_usuarios') }}"
+                    class="px-4 py-2 rounded-xl font-medium transition-all {% if 'usuarios' in request.endpoint %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                    <i class="fa-solid fa-users mr-2"></i>Lectores
+                </a>
+
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="px-4 py-2 rounded-xl font-medium transition-all {% if 'reportes' in request.endpoint %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
+                    <i class="fa-solid fa-chart-line mr-2"></i>Reportes
+                </a>
+            </div>
+        </nav>
+
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block scripts %}{% endblock %}
+
+    <!-- SCRIPT DEL BUSCADOR UNIVERSAL -->
+    <script src="{{ url_for('static', filename='js/busqueda-universal.js') }}"></script>
+</body>
+
+</html>

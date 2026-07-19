@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Inteligente - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+        }
+
+        .update-flash {
+            animation: flash 1s ease-out;
+        }
+
+        @keyframes flash {
+            0% {
+                background-color: rgba(99, 102, 241, 0.3);
+            }
+
+            100% {
+                background-color: transparent;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header y Navegación -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                <div class="flex items-center gap-4">
+                    <div class="bg-indigo-600 p-3 rounded-xl text-white"><i class="fa-solid fa-chart-line text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-800">Centro de Control</h1>
+                        <p class="text-slate-500 text-sm">Análisis y gestión en tiempo real</p>
+                    </div>
+                </div>
+                <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700"><i
+                        class="fa-solid fa-xmark text-2xl"></i></a>
+            </div>
+
+            <nav class="flex gap-6 border-b border-slate-200 flex-wrap">
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.dashboard' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Dashboard</a>
+
+                <a href="{{ url_for('reportes.rankings') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.rankings' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Rankings</a>
+
+                <a href="{{ url_for('reportes.estadisticas') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.estadisticas' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Estadísticas</a>
+
+                <a href="{{ url_for('reportes.prestamos_vencidos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_vencidos' %}active text-rose-600{% else %}text-rose-600{% endif %}">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Vencidos
+                </a>
+
+                <a href="{{ url_for('reportes.libros_sin_prestar') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.libros_sin_prestar' %}active text-amber-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-book-slash mr-1"></i> Sin Préstamos
+                </a>
+
+                <a href="{{ url_for('reportes.prestamos_activos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_activos' %}active text-emerald-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand mr-1"></i> Activos
+                </a>
+
+                <a href="{{ url_for('reportes.planeacion') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.planeacion' %}active text-purple-600{% else %}text-purple-600{% endif %}">
+                    <i class="fa-solid fa-chess mr-1"></i> Planeación
+                </a>
+
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.resumen_mensual' %}active text-indigo-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-file-lines mr-1"></i> Resumen Mensual
+                </a>
+            </nav>
+        </div>
+
+        <!-- SALUDO INTELIGENTE DEL DÍA -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-xl border-l-4 border-indigo-500">
+            <h2 class="text-2xl font-bold text-slate-800 mb-2" id="saludo-dia">
+                <i class="fa-solid fa-sun text-amber-500 mr-2"></i>
+                <span id="texto-saludo">Cargando...</span>
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
+                <div class="bg-indigo-50 p-3 rounded-lg">
+                    <span class="text-slate-500 block text-xs uppercase font-bold">Préstamos hoy</span>
+                    <span class="text-xl font-bold text-indigo-700" id="stat-prestamos-hoy">-</span>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <span class="text-slate-500 block text-xs uppercase font-bold">Devoluciones pendientes (hoy)</span>
+                    <span class="text-xl font-bold text-blue-700" id="stat-devoluciones-hoy">-</span>
+                </div>
+                <div class="bg-rose-50 p-3 rounded-lg">
+                    <span class="text-slate-500 block text-xs uppercase font-bold">Préstamos vencidos</span>
+                    <span class="text-xl font-bold text-rose-700" id="stat-vencidos">-</span>
+                </div>
+                <div class="bg-emerald-50 p-3 rounded-lg">
+                    <span class="text-slate-500 block text-xs uppercase font-bold">Libros en movimiento (7 días)</span>
+                    <span class="text-xl font-bold text-emerald-700" id="stat-movimiento">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTRO DE ALERTAS INTELIGENTES -->
+        <div id="contenedor-alertas" class="mb-6 space-y-3">
+            <!-- Las alertas se inyectarán aquí vía JS -->
+        </div>
+
+        <!-- KPIs Principales (Con IDs para actualización en tiempo real) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <div class="glass rounded-2xl p-6 shadow-xl hover:-translate-y-1 transition-transform" id="card-activos">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="bg-emerald-100 p-3 rounded-xl"><i
+                            class="fa-solid fa-hand-holding-hand text-emerald-600 text-xl"></i></div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Activos</span>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800" id="kpi-activos">{{ kpis.prestamos_activos }}</h3>
+                <p class="text-sm text-slate-500">Préstamos en curso</p>
+            </div>
+
+            <div class="glass rounded-2xl p-6 shadow-xl hover:-translate-y-1 transition-transform" id="card-vencidos">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="bg-rose-100 p-3 rounded-xl"><i
+                            class="fa-solid fa-circle-exclamation text-rose-600 text-xl"></i></div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Vencidos</span>
+                </div>
+                <h3 class="text-3xl font-bold text-rose-600" id="kpi-vencidos">{{ kpis.vencidos }}</h3>
+                <p class="text-sm text-slate-500">Préstamos atrasados</p>
+            </div>
+
+            <div class="glass rounded-2xl p-6 shadow-xl hover:-translate-y-1 transition-transform">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="bg-blue-100 p-3 rounded-xl"><i class="fa-solid fa-book text-blue-600 text-xl"></i></div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Inventario</span>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800">{{ kpis.total_libros }}</h3>
+                <p class="text-sm text-slate-500">Libros registrados</p>
+            </div>
+
+            <div class="glass rounded-2xl p-6 shadow-xl hover:-translate-y-1 transition-transform">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="bg-purple-100 p-3 rounded-xl"><i
+                            class="fa-solid fa-dollar-sign text-purple-600 text-xl"></i></div>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Valor</span>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800">${{ "%.0f"|format(kpis.valor_total) }}</h3>
+                <p class="text-sm text-slate-500">Valor del inventario</p>
+            </div>
+        </div>
+        <!-- Acceso rápido al Resumen Mensual -->
+        <div class="glass rounded-2xl p-6 shadow-xl mb-6 border-l-4 border-indigo-500">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="bg-indigo-100 p-4 rounded-xl">
+                        <i class="fa-solid fa-file-lines text-indigo-600 text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800">Resumen Ejecutivo Mensual</h3>
+                        <p class="text-slate-500 text-sm mt-1">Informe automático para la dirección con comparativas y
+                            análisis</p>
+                    </div>
+                </div>
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-1">
+                    <i class="fa-solid fa-arrow-right"></i>
+                    Ver Resumen
+                </a>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- NUEVO: REPORTE RÁPIDO PARA DIRECCIÓN       -->
+        <!-- ========================================== -->
+        <div class="glass rounded-2xl p-6 shadow-xl mb-6 border-l-4 border-emerald-500">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                        Reporte Rápido para Dirección
+                    </h3>
+                    <p class="text-slate-500 text-sm mt-1">Descarga inmediatamente un Excel con todos los préstamos
+                        activos, fechas límite y estado de mora.</p>
+                </div>
+                <a href="{{ url_for('reportes.exportar_prestamos_activos') }}"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-1">
+                    <i class="fa-solid fa-download"></i>
+                    Descargar Excel de Activos
+                </a>
+            </div>
+        </div>
+        <!-- ========================================== -->
+
+
+        <!-- Gráfico y Libro Top -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 glass rounded-2xl p-6 shadow-xl">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-area text-indigo-600"></i> Préstamos - Últimos 6 Meses
+                </h3>
+                <div class="h-64">
+                    <canvas id="chartPrestamos"></canvas>
+                </div>
+            </div>
+            <div class="glass rounded-2xl p-6 shadow-xl">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-500"></i> Libro Estrella
+                </h3>
+                <p class="text-2xl font-bold text-indigo-600 mb-2">{{ kpis.libro_top }}</p>
+                <p class="text-sm text-slate-500">El más solicitado de la historia</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Cargar datos iniciales desde Jinja (para que no haya parpadeo al cargar)
+        let datosIniciales = {{ (resumen if resumen else { }) | tojson }};
+        let alertasIniciales = {{ alertas | tojson }};
+
+        function renderizarDashboard(datos, alertas) {
+            // Actualizar saludo
+            if (datos.saludo) {
+                document.getElementById('texto-saludo').innerText = `${datos.saludo}, ${datos.nombre}. Hoy tienes:`;
+            }
+
+            // Actualizar resumen del día
+            document.getElementById('stat-prestamos-hoy').innerText = datos.prestamos_hoy || 0;
+            document.getElementById('stat-devoluciones-hoy').innerText = datos.devoluciones_hoy || 0;
+            document.getElementById('stat-vencidos').innerText = datos.vencidos || 0;
+            document.getElementById('stat-movimiento').innerText = datos.libros_movimiento || 0;
+
+            // Actualizar KPIs con animación si cambiaron
+            actualizarConAnimacion('kpi-activos', datos.kpis?.prestamos_activos);
+            actualizarConAnimacion('kpi-vencidos', datos.kpis?.vencidos);
+
+            // Renderizar alertas
+            const contenedor = document.getElementById('contenedor-alertas');
+            contenedor.innerHTML = '';
+            if (alertas && alertas.length > 0) {
+                alertas.forEach(alerta => {
+                    const colores = {
+                        'danger': 'bg-rose-50 border-rose-500 text-rose-700',
+                        'warning': 'bg-amber-50 border-amber-500 text-amber-700',
+                        'info': 'bg-blue-50 border-blue-500 text-blue-700'
+                    };
+                    const iconos = {
+                        'danger': 'fa-triangle-exclamation',
+                        'warning': 'fa-clock',
+                        'info': 'fa-circle-info'
+                    };
+
+                    const div = document.createElement('div');
+                    div.className = `glass rounded-xl p-4 flex items-center gap-3 shadow-lg border-l-4 ${colores[alerta.nivel]}`;
+                    div.innerHTML = `
+                        <i class="fa-solid ${iconos[alerta.nivel]} text-xl"></i>
+                        <span class="font-semibold">${alerta.msg}</span>
+                    `;
+                    contenedor.appendChild(div);
+                });
+            }
+        }
+
+        function actualizarConAnimacion(id, nuevoValor) {
+            if (nuevoValor === undefined) return;
+            const elemento = document.getElementById(id);
+            if (elemento.innerText != nuevoValor) {
+                elemento.innerText = nuevoValor;
+                elemento.parentElement.classList.add('update-flash');
+                setTimeout(() => elemento.parentElement.classList.remove('update-flash'), 1000);
+            }
+        }
+
+        // Renderizado inicial
+        renderizarDashboard(datosIniciales, alertasIniciales);
+
+        // 2. ACTUALIZACIÓN EN TIEMPO REAL (Cada 30 segundos)
+        setInterval(async () => {
+            try {
+                const response = await fetch('/reportes/api/dashboard-data');
+                const data = await response.json();
+                renderizarDashboard(data, data.alertas);
+            } catch (error) {
+                console.error("Error actualizando dashboard:", error);
+            }
+        }, 30000); // 30000 ms = 30 segundos
+
+        // 3. Gráfico Chart.js
+        const ctx = document.getElementById('chartPrestamos').getContext('2d');
+        const prestamosData = {{ prestamos_mes | tojson }};
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: prestamosData.map(item => item.mes_nombre),
+                datasets: [{
+                    label: 'Préstamos',
+                    data: prestamosData.map(item => item.total),
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    </script>
+</body>
+
+</html>

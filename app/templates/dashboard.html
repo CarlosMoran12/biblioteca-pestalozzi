@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Biblioteca - Red Local</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .transition-all {
+            transition-property: all;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 200ms;
+        }
+
+        /* Scrollbar profesional y delgado */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5vh auto;
+            padding: 24px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .row-hover:hover {
+            background-color: #f8fafc;
+            transform: scale(1.005);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+            position: relative;
+        }
+
+        @keyframes pulse-subtle {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .icon-pulse:hover i {
+            animation: pulse-subtle 1s infinite;
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased min-h-screen flex flex-col bg-slate-50">
+
+    <!-- ✅ HEADER EMPRESARIAL FIJO -->
+    <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center py-4 gap-4">
+
+                <!-- Identidad Visual -->
+                <div class="flex items-center gap-4">
+                    <div class="bg-indigo-900 p-3 rounded-xl text-white shadow-lg shadow-indigo-200 icon-pulse">
+                        <i class="fa-solid fa-book-open-reader text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Sistema de Gestión Bibliotecaria
+                        </h1>
+                        <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Inventario &bull;
+                            PostgreSQL &bull; Tiempo Real</p>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción Agrupados -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <a href="{{ url_for('home.index') }}"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-all shadow-sm active:scale-95">
+                        <i class="fa-solid fa-arrow-left"></i> Dashboard
+                    </a>
+
+                    <button onclick="openCategoriasModal()"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-indigo-600 transition-all shadow-sm active:scale-95">
+                        <i class="fa-solid fa-tags"></i> Categorías
+                    </button>
+
+                    <!-- ✅ MENÚ DE EXPORTACIÓN UNIFICADO Y ELEGANTE -->
+                    <div class="relative">
+                        <button onclick="toggleExportMenu()"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm shadow-emerald-200 hover:shadow-emerald-300 active:scale-95">
+                            <i class="fa-solid fa-file-export"></i> Exportar
+                            <i class="fa-solid fa-chevron-down text-xs opacity-80"></i>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div id="exportMenu"
+                            class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden animate-fade-in">
+
+                            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200">
+                                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Opciones de
+                                    Exportación</p>
+                            </div>
+
+                            <a href="{{ url_for('inventario.exportar_inventario') }}"
+                                class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors border-b border-slate-100">
+                                <div class="bg-emerald-100 p-1.5 rounded-md text-emerald-600">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                </div>
+                                <div>
+                                    <span class="block font-semibold">Exportar Todo</span>
+                                    <span class="block text-xs text-slate-500">Inventario completo en Excel</span>
+                                </div>
+                            </a>
+
+                            <div
+                                class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Por Categoría</p>
+                                <span
+                                    class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full font-bold">{{
+                                    categorias|length }}</span>
+                            </div>
+
+                            <div class="max-h-64 overflow-y-auto custom-scrollbar">
+                                {% for cat in categorias %}
+                                <a href="{{ url_for('inventario.exportar_inventario', categoria_id=cat.id) }}"
+                                    class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition-colors group">
+                                    <i
+                                        class="fa-solid fa-folder text-slate-400 group-hover:text-indigo-500 transition-colors"></i>
+                                    <span class="truncate font-medium">{{ cat.nombre }}</span>
+                                    <i
+                                        class="fa-solid fa-download ml-auto text-xs text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-all"></i>
+                                </a>
+                                {% else %}
+                                <div class="px-4 py-4 text-sm text-slate-400 italic text-center">No hay categorías
+                                    disponibles</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ✅ CONTENIDO PRINCIPAL -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fade-in">
+
+        <!-- Mensajes Flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div
+            class="p-4 rounded-xl text-sm font-medium animate-fade-in {% if category == 'error' %}bg-rose-50 text-rose-600 border border-rose-200{% else %}bg-emerald-50 text-emerald-600 border border-emerald-200{% endif %} flex justify-between items-center shadow-sm">
+            <span class="flex items-center gap-2">
+                <i
+                    class="fa-solid {% if category == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}"></i>
+                {{ message }}
+            </span>
+            <button onclick="this.parentElement.style.display='none'" class="hover:opacity-70 transition-opacity"><i
+                    class="fa-solid fa-times"></i></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+
+            <!-- Formulario de Registro -->
+            <div class="xl:col-span-1 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm h-fit">
+                <h2 class="text-lg font-bold mb-5 text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3"
+                    id="formTitle">
+                    <i class="fa-solid fa-book-medical text-indigo-600"></i> Registrar Libro
+                </h2>
+
+                <form action="{{ url_for('inventario.save_book') }}" method="POST" class="space-y-4" id="bookForm">
+                    <input type="hidden" name="action_type" id="action_type" value="create">
+                    <input type="hidden" name="original_codigo" id="original_codigo" value="">
+
+                    <div>
+                        <label
+                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Código</label>
+                        <input type="text" name="codigo" id="form_codigo" value="" readonly
+                            class="w-full bg-slate-50 border border-slate-200 text-slate-600 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 cursor-not-allowed font-mono font-bold">
+                        <p class="text-xs text-slate-400 mt-1" id="codigo_help">Autogenerado por categoría</p>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Título</label>
+                        <input type="text" name="titulo" id="form_titulo" required
+                            class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-all outline-none hover:border-indigo-400"
+                            placeholder="Título del libro">
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Autor</label>
+                        <input type="text" name="autor" id="form_autor" required
+                            class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-all outline-none hover:border-indigo-400"
+                            placeholder="Nombre del autor">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2">
+                            <label
+                                class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                            <select name="categoria_id" id="form_categoria_id" required
+                                class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-all outline-none hover:border-indigo-400 cursor-pointer">
+                                {% for cat in categorias %}
+                                <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estado</label>
+                            <select name="estado" id="form_estado" required
+                                class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-all outline-none hover:border-indigo-400 cursor-pointer">
+                                <option value="Nuevo">Nuevo</option>
+                                <option value="Excelente">Excelente</option>
+                                <option value="Usado">Usado</option>
+                                <option value="Mal Estado">Mal Estado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Ubicación</label>
+                            <input type="text" name="ubicacion" id="form_ubicacion" required
+                                class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-all outline-none hover:border-indigo-400"
+                                placeholder="Ej: Estante A">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Cant.
+                                (Lote)</label>
+                            <input type="number" name="cantidad" id="form_cantidad" min="1" value="1" required
+                                class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-all outline-none hover:border-indigo-400">
+                        </div>
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Precio
+                                Unit.</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                                    <span class="text-slate-400 text-sm font-medium">$</span>
+                                </div>
+                                <input type="number" name="precio_unitario" id="form_precio_unitario" step="0.01"
+                                    min="0" value="0.00" required
+                                    class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 pl-7 transition-all outline-none hover:border-indigo-400">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex gap-2">
+                        <button type="submit" id="btnSubmit"
+                            class="flex-1 text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-200 font-medium rounded-xl text-sm px-4 py-3 text-center transition-all shadow-md hover:shadow-lg active:scale-95 icon-pulse">
+                            Guardar Libro
+                        </button>
+                        <button type="button" id="btnCancel" onclick="resetForm()"
+                            class="hidden bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium rounded-xl text-sm px-4 py-3 text-center transition-all hover:shadow active:scale-95">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tabla de Inventario -->
+            <div
+                class="xl:col-span-3 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col h-[750px]">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-4">
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ul text-slate-400"></i> Inventario Global
+                        <span
+                            class="bg-indigo-50 text-indigo-600 text-xs py-1 px-2.5 rounded-full ml-2 font-bold border border-indigo-100">{{
+                            libros|length }}</span>
+                    </h2>
+                    <form action="{{ url_for('inventario.index') }}" method="GET" class="relative w-full sm:w-80 group">
+                        <div
+                            class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none transition-colors group-focus-within:text-indigo-500">
+                            <i
+                                class="fa-solid fa-search text-slate-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                        </div>
+                        <input type="text" name="q" value="{{ busqueda }}"
+                            class="w-full bg-white border border-slate-200 text-slate-800 text-sm rounded-full focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 pl-10 pr-10 transition-all outline-none shadow-sm hover:border-indigo-300"
+                            placeholder="Buscar título, autor, código...">
+                        {% if busqueda %}
+                        <a href="{{ url_for('inventario.index') }}"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-rose-500 transition-colors"
+                            title="Limpiar búsqueda">
+                            <i class="fa-solid fa-times"></i>
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+
+                <div
+                    class="overflow-y-auto flex-grow rounded-xl border border-slate-200 bg-white shadow-inner custom-scrollbar">
+                    <table class="w-full text-sm text-left text-slate-600" id="booksTable">
+                        <thead
+                            class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 z-10 border-b border-slate-200 shadow-sm">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 font-semibold">Cód.</th>
+                                <th scope="col" class="px-4 py-3 font-semibold">Libro</th>
+                                <th scope="col" class="px-4 py-3 font-semibold">Categoría / Ubic.</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Estado</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Préstamo</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Cant.</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-right">Precio</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for libro in libros %}
+                            <tr class="transition-all duration-200 row-hover group cursor-default">
+                                <td class="px-4 py-3 font-mono font-medium text-indigo-600 search-codigo">{{
+                                    libro.codigo }}</td>
+                                <td class="px-4 py-3">
+                                    <div
+                                        class="font-bold text-slate-800 search-titulo group-hover:text-indigo-700 transition-colors">
+                                        {{ libro.titulo }}</div>
+                                    <div class="text-xs text-slate-500 search-autor">{{ libro.autor }}</div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div
+                                        class="inline-block bg-slate-100 text-slate-700 text-[11px] font-bold px-2 py-0.5 rounded border border-slate-200 mb-1 search-categoria">
+                                        {{ libro.categoria_nombre }}
+                                    </div>
+                                    <div class="text-xs text-slate-500"><i
+                                            class="fa-solid fa-map-pin text-slate-400 mr-1"></i>{{ libro.ubicacion }}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    {% if libro.estado == 'Nuevo' %}
+                                    <span
+                                        class="bg-emerald-50 text-emerald-600 text-xs font-semibold px-2 py-1 rounded-full border border-emerald-100"><i
+                                            class="fa-solid fa-star mr-1 text-[10px]"></i>Nuevo</span>
+                                    {% elif libro.estado == 'Excelente' %}
+                                    <span
+                                        class="bg-blue-50 text-blue-600 text-xs font-semibold px-2 py-1 rounded-full border border-blue-100">Excelente</span>
+                                    {% elif libro.estado == 'Usado' %}
+                                    <span
+                                        class="bg-amber-50 text-amber-600 text-xs font-semibold px-2 py-1 rounded-full border border-amber-100">Usado</span>
+                                    {% else %}
+                                    <span
+                                        class="bg-rose-50 text-rose-600 text-xs font-semibold px-2 py-1 rounded-full border border-rose-100">Mal
+                                        Estado</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    {% if libro.prestado %}
+                                    <span
+                                        class="bg-rose-50 text-rose-600 text-xs font-semibold px-2 py-1 rounded-full border border-rose-100 flex items-center justify-center gap-1 mx-auto"
+                                        title="Prestado a: {{ libro.prestado_a }}">
+                                        <i class="fa-solid fa-user-clock"></i> Prestado
+                                    </span>
+                                    {% else %}
+                                    <span
+                                        class="bg-emerald-50 text-emerald-600 text-xs font-semibold px-2 py-1 rounded-full border border-emerald-100 flex items-center justify-center gap-1 mx-auto">
+                                        <i class="fa-solid fa-check-circle"></i> Disponible
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-center font-bold text-slate-700">{{ libro.cantidad }}</td>
+                                <td class="px-4 py-3 text-right font-medium text-slate-700">${{
+                                    "%.2f"|format(libro.precio_unitario) }}</td>
+                                <td class="px-4 py-3 text-center">
+                                    <div
+                                        class="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+
+                                        <!-- NUEVO BOTÓN: VER HISTORIAL DEL LIBRO -->
+                                        <a href="{{ url_for('inventario.expediente_libro', codigo=libro.codigo) }}"
+                                            class="text-emerald-500 hover:text-white hover:bg-emerald-500 p-2 rounded-lg transition-colors shadow-sm"
+                                            title="Ver Historial del Libro">
+                                            <i class="fa-solid fa-book-open"></i>
+                                        </a>
+
+                                        <!-- BOTÓN EXISTENTE: EDITAR -->
+                                        <button
+                                            onclick='editBook({{ libro.codigo|tojson }}, {{ libro.titulo|tojson }}, {{ libro.autor|tojson }}, {{ libro.categoria_id|tojson }}, {{ libro.estado|tojson }}, {{ libro.ubicacion|tojson }}, {{ libro.cantidad|tojson }}, {{ libro.precio_unitario|tojson }})'
+                                            class="text-indigo-500 hover:text-white hover:bg-indigo-500 p-2 rounded-lg transition-colors shadow-sm"
+                                            title="Editar">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </button>
+
+                                        <!-- BOTÓN EXISTENTE: ELIMINAR -->
+                                        <form action="{{ url_for('inventario.delete_book', codigo=libro.codigo) }}"
+                                            method="POST" class="inline"
+                                            onsubmit="return confirm('¿Estás seguro de eliminar este libro? Esta acción no se puede deshacer.');">
+                                            <button type="submit"
+                                                class="text-rose-500 hover:text-white hover:bg-rose-500 p-2 rounded-lg transition-colors shadow-sm"
+                                                title="Eliminar">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="px-4 py-16 text-center">
+                                    <div
+                                        class="flex flex-col items-center justify-center text-slate-400 animate-fade-in">
+                                        <i class="fa-solid fa-boxes-stacked text-5xl mb-4 text-slate-300"></i>
+                                        <p class="text-lg font-semibold text-slate-500">Aún no hay libros</p>
+                                        <p class="text-sm mt-1">Registra el primer libro para comenzar a poblar la base
+                                            de datos.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación -->
+                <div
+                    class="mt-4 flex flex-col sm:flex-row justify-between items-center px-2 py-3 border-t border-slate-100 gap-4">
+                    <div class="text-sm text-slate-500">
+                        Mostrando página <span class="font-bold text-slate-700">{{ page }}</span> de <span
+                            class="font-bold text-slate-700">{{ total_pages if total_pages > 0 else 1 }}</span>
+                        <span class="mx-1">•</span> Total: <span class="font-bold text-slate-700">{{ total_libros
+                            }}</span> libros
+                    </div>
+                    <div class="flex gap-2">
+                        {% if page > 1 %}
+                        <a href="{{ url_for('inventario.index', q=busqueda, page=page-1) }}"
+                            class="px-4 py-2 bg-white border border-slate-200 text-slate-700 font-medium text-sm rounded-lg hover:bg-slate-50 hover:text-indigo-600 transition-colors flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-chevron-left text-xs"></i> Anterior
+                        </a>
+                        {% else %}
+                        <span
+                            class="px-4 py-2 bg-slate-50 border border-slate-100 text-slate-400 font-medium text-sm rounded-lg cursor-not-allowed flex items-center gap-2">
+                            <i class="fa-solid fa-chevron-left text-xs"></i> Anterior
+                        </span>
+                        {% endif %}
+
+                        {% if page < total_pages %} <a href="{{ url_for('inventario.index', q=busqueda, page=page+1) }}"
+                            class="px-4 py-2 bg-indigo-600 text-white font-medium text-sm rounded-lg hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200 flex items-center gap-2">
+                            Siguiente <i class="fa-solid fa-chevron-right text-xs"></i>
+                            </a>
+                            {% else %}
+                            <span
+                                class="px-4 py-2 bg-slate-100 text-slate-400 font-medium text-sm rounded-lg cursor-not-allowed flex items-center gap-2">
+                                Siguiente <i class="fa-solid fa-chevron-right text-xs"></i>
+                            </span>
+                            {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Categorías -->
+    <div id="categoriasModal" class="modal">
+        <div class="modal-content animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800"><i
+                        class="fa-solid fa-tags text-indigo-500 mr-2"></i>Gestión de Categorías</h3>
+                <button onclick="closeCategoriasModal()"
+                    class="text-slate-400 hover:text-slate-600 hover:rotate-90 transition-all duration-300"><i
+                        class="fa-solid fa-times text-xl"></i></button>
+            </div>
+
+            <form action="{{ url_for('inventario.add_categoria') }}" method="POST" class="flex gap-2 mb-6">
+                <input type="text" name="nombre_categoria" required placeholder="Nombre de la nueva categoría..."
+                    class="flex-1 bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 outline-none transition-all">
+                <button type="submit"
+                    class="text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-lg text-sm px-4 py-2 transition-all hover:shadow-md active:scale-95">
+                    Añadir
+                </button>
+            </form>
+
+            <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-lg shadow-inner custom-scrollbar">
+                <table class="w-full text-sm text-left text-slate-600">
+                    <thead class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">ID</th>
+                            <th class="px-4 py-3 font-semibold">Nombre</th>
+                            <th class="px-4 py-3 font-semibold text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for cat in categorias %}
+                        <tr class="hover:bg-slate-50 transition-colors group">
+                            <td class="px-4 py-3 text-slate-400 font-mono">{{ cat.id }}</td>
+                            <td
+                                class="px-4 py-3 font-medium text-slate-700 group-hover:text-indigo-600 transition-colors">
+                                {{ cat.nombre }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="{{ url_for('inventario.exportar_inventario', categoria_id=cat.id) }}"
+                                    class="text-emerald-500 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 p-2 rounded transition-all opacity-0 group-hover:opacity-100 mr-2"
+                                    title="Exportar esta categoría">
+                                    <i class="fa-solid fa-file-excel text-xs"></i>
+                                </a>
+                                <form action="{{ url_for('inventario.delete_categoria', id=cat.id) }}" method="POST"
+                                    class="inline"
+                                    onsubmit="return confirm('¿Eliminar esta categoría? (La acción fallará si hay libros que la usen)');">
+                                    <button type="submit"
+                                        class="text-rose-400 hover:text-rose-600 bg-rose-50 hover:bg-rose-100 p-2 rounded transition-all opacity-0 group-hover:opacity-100"><i
+                                            class="fa-solid fa-trash text-xs"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="px-4 py-4 text-center text-slate-400">Sin categorías</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metadatos para JS -->
+    <div id="flask-metadata" data-next-codes='{{ next_codes|tojson }}' data-categorias='{{ categorias|tojson }}'
+        style="display: none;"></div>
+
+    <!-- Scripts -->
+    <script>
+        const flaskMetadata = document.getElementById('flask-metadata');
+        const categoryNextNums = JSON.parse(flaskMetadata.dataset.nextCodes || '{}');
+        const categoriasRaw = JSON.parse(flaskMetadata.dataset.categorias || '[]');
+
+        const categoryNames = {};
+        categoriasRaw.forEach(cat => { categoryNames[cat.id] = cat.nombre; });
+
+        function updateCode() {
+            let select = document.getElementById("form_categoria_id");
+            if (!select || select.value === "") return;
+            if (document.getElementById('action_type').value !== 'create') return;
+
+            let catId = select.value;
+            let catName = categoryNames[catId] || "";
+            let cleanCatName = catName.split(' ').join('');
+            let nextNum = categoryNextNums[catId] || 1;
+            let numFormatted = nextNum.toString().padStart(3, '0');
+
+            document.getElementById("form_codigo").value = "10683" + cleanCatName + numFormatted;
+            document.getElementById('codigo_help').innerText = "Autogenerado. El código guardará de forma secuencial.";
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            let catSelect = document.getElementById("form_categoria_id");
+            if (catSelect) {
+                catSelect.addEventListener("change", updateCode);
+                updateCode();
+            }
+        });
+
+        function editBook(codigo, titulo, autor, categoria_id, estado, ubicacion, cantidad, precio_unitario) {
+            document.getElementById('action_type').value = 'update';
+            document.getElementById('original_codigo').value = codigo;
+            document.getElementById('form_codigo').value = codigo;
+            document.getElementById('codigo_help').innerText = "Editando registro...";
+            document.getElementById('form_titulo').value = titulo;
+            document.getElementById('form_autor').value = autor;
+            document.getElementById('form_categoria_id').value = categoria_id;
+            document.getElementById('form_estado').value = estado;
+            document.getElementById('form_ubicacion').value = ubicacion;
+            document.getElementById('form_cantidad').value = cantidad;
+            document.getElementById('form_precio_unitario').value = parseFloat(precio_unitario).toFixed(2);
+
+            document.getElementById('formTitle').innerHTML = '<i class="fa-solid fa-pen text-amber-500"></i> Editar Libro';
+            let btnSubmit = document.getElementById('btnSubmit');
+            btnSubmit.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i> Actualizar';
+            btnSubmit.className = "flex-1 text-white bg-amber-500 hover:bg-amber-600 focus:ring-4 focus:ring-amber-200 font-medium rounded-xl text-sm px-4 py-3 text-center transition-all shadow-md hover:shadow-lg active:scale-95";
+            document.getElementById('btnCancel').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('bookForm').reset();
+            document.getElementById('action_type').value = 'create';
+            document.getElementById('original_codigo').value = '';
+            updateCode();
+            document.getElementById('formTitle').innerHTML = '<i class="fa-solid fa-book-medical text-indigo-600"></i> Registrar Libro';
+            let btnSubmit = document.getElementById('btnSubmit');
+            btnSubmit.innerHTML = 'Guardar Libro';
+            btnSubmit.className = "flex-1 text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-200 font-medium rounded-xl text-sm px-4 py-3 text-center transition-all shadow-md hover:shadow-lg active:scale-95 icon-pulse";
+            document.getElementById('btnCancel').classList.add('hidden');
+        }
+
+        function openCategoriasModal() { document.getElementById('categoriasModal').style.display = "block"; }
+        function closeCategoriasModal() { document.getElementById('categoriasModal').style.display = "none"; }
+        window.onclick = function (event) {
+            let modal = document.getElementById('categoriasModal');
+            if (event.target == modal) { modal.style.display = "none"; }
+        }
+
+        function toggleExportMenu() {
+            const menu = document.getElementById('exportMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        window.addEventListener('click', function (event) {
+            const menu = document.getElementById('exportMenu');
+            const button = event.target.closest('button[onclick="toggleExportMenu()"]');
+            if (!button && !menu.contains(event.target)) {
+                if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); }
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar Préstamo - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-6">
+
+    <div class="w-full max-w-2xl glass rounded-2xl p-8 shadow-2xl">
+
+        <div class="flex items-center gap-4 mb-8 border-b border-slate-100 pb-4">
+            <div class="bg-indigo-100 p-3 rounded-xl text-indigo-600">
+                <i class="fa-solid fa-hand-holding-hand text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Registrar Nuevo Préstamo</h1>
+                <p class="text-sm text-slate-500">Complete los datos para asignar un libro a un alumno</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('prestamos.registrar_prestamo') }}" method="POST" class="space-y-6">
+
+            <!-- Selección de Libro -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-book text-indigo-500 mr-1"></i> Libro a Prestar
+                </label>
+                <select name="libro_codigo" required
+                    class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-all outline-none hover:border-indigo-300 cursor-pointer">
+                    <option value="" disabled selected>-- Seleccionar libro disponible --</option>
+                    {% for libro in libros %}
+                    <option value="{{ libro.codigo }}">{{ libro.titulo }} - {{ libro.autor }}</option>
+                    {% else %}
+                    <option value="" disabled>No hay libros disponibles actualmente</option>
+                    {% endfor %}
+                </select>
+                {% if not libros %}
+                <p class="text-xs text-rose-500 mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> Todos los
+                    libros están prestados o no hay inventario</p>
+                {% endif %}
+            </div>
+
+            <!-- Nombre del Alumno -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-user-graduate text-indigo-500 mr-1"></i> Nombre del Alumno
+                </label>
+                <input type="text" name="nombre_alumno" required
+                    class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-all outline-none hover:border-indigo-300"
+                    placeholder="Ej: Juan Pérez">
+            </div>
+
+            <!-- DUI (Opcional) -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-id-card text-indigo-500 mr-1"></i> DUI / Identificación (Opcional)
+                </label>
+                <input type="text" name="dui"
+                    class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-all outline-none hover:border-indigo-300"
+                    placeholder="Ej: 01234567-8">
+            </div>
+
+            <!-- Grado y Sección -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-graduation-cap text-indigo-500 mr-1"></i> Grado
+                    </label>
+                    <input type="text" name="grado"
+                        class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-all outline-none hover:border-indigo-300"
+                        placeholder="Ej: 2° Bachillerato">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-users text-indigo-500 mr-1"></i> Sección
+                    </label>
+                    <input type="text" name="seccion"
+                        class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-all outline-none hover:border-indigo-300"
+                        placeholder="Ej: A">
+                </div>
+            </div>
+
+            <!-- Fecha Límite -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-calendar-days text-indigo-500 mr-1"></i> Fecha Límite de Devolución
+                </label>
+                <input type="date" name="fecha_devolucion_limite" required
+                    class="w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-all outline-none hover:border-indigo-300">
+            </div>
+
+            <!-- Botones -->
+            <div class="flex gap-3 pt-4 border-t border-slate-100">
+                <button type="submit"
+                    class="flex-1 text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-xl text-sm px-4 py-3 text-center transition-all shadow-md hover:shadow-lg active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> Registrar Préstamo
+                </button>
+                <a href="{{ url_for('home.index') }}"
+                    class="flex-1 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium rounded-xl text-sm px-4 py-3 text-center transition-all hover:shadow active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-xmark"></i> Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+
+</body>
+
+</html>

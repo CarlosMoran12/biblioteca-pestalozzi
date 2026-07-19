@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Estadísticas - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <div class="max-w-6xl mx-auto">
+        <!-- Navegación -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                <h1 class="text-2xl font-bold text-slate-800">Centro de Reportes</h1>
+                <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700"><i
+                        class="fa-solid fa-xmark text-2xl"></i></a>
+            </div>
+            <nav class="flex gap-6 border-b border-slate-200 flex-wrap">
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.dashboard' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Dashboard</a>
+
+                <a href="{{ url_for('reportes.rankings') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.rankings' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Rankings</a>
+
+                <a href="{{ url_for('reportes.estadisticas') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.estadisticas' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Estadísticas</a>
+
+                <a href="{{ url_for('reportes.prestamos_vencidos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_vencidos' %}active text-rose-600{% else %}text-rose-600{% endif %}">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Vencidos
+                </a>
+
+                <a href="{{ url_for('reportes.libros_sin_prestar') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.libros_sin_prestar' %}active text-amber-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-book-slash mr-1"></i> Sin Préstamos
+                </a>
+
+                <a href="{{ url_for('reportes.prestamos_activos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_activos' %}active text-emerald-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand mr-1"></i> Activos
+                </a>
+
+                <a href="{{ url_for('reportes.planeacion') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.planeacion' %}active text-purple-600{% else %}text-purple-600{% endif %}">
+                    <i class="fa-solid fa-chess mr-1"></i> Planeación
+                </a>
+
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.resumen_mensual' %}active text-indigo-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-file-lines mr-1"></i> Resumen Mensual
+                </a>
+            </nav>
+        </div>
+
+        <div class="glass rounded-2xl p-8 shadow-2xl">
+            <h1 class="text-3xl font-bold text-slate-800 mb-8"><i
+                    class="fa-solid fa-chart-pie text-indigo-600 mr-2"></i> Estadísticas de Préstamos</h1>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-center font-bold text-slate-700 mb-4">Préstamos por Mes (Últimos 6)</h3>
+                    <canvas id="chartPrestamos"></canvas>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-center font-bold text-slate-700 mb-4">Préstamos por Categoría</h3>
+                    <canvas id="chartCategorias"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos seguros desde Jinja usando tojson
+        const datosMeses = {{ prestamos_mes | tojson }};
+        const datosCategorias = {{ categorias | tojson }};
+
+        // Gráfica de Préstamos por Mes
+        new Chart(document.getElementById('chartPrestamos'), {
+            type: 'bar',
+            data: {
+                labels: datosMeses.map(d => d.mes_nombre),
+                datasets: [{
+                    label: 'Préstamos',
+                    data: datosMeses.map(d => d.total),
+                    backgroundColor: '#667eea',
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        // Gráfica de Categorías
+        new Chart(document.getElementById('chartCategorias'), {
+            type: 'doughnut',
+            data: {
+                labels: datosCategorias.map(d => d.nombre),
+                datasets: [{
+                    data: datosCategorias.map(d => d.total),
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#3b82f6', '#ec4899'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, cutout: '60%' }
+        });
+    </script>
+</body>
+
+</html>

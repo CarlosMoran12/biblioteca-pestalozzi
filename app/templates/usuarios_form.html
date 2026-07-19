@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar Usuario - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+
+<body class="p-6 flex items-center justify-center">
+
+    <div class="w-full max-w-2xl glass rounded-2xl p-8 shadow-2xl">
+        <div class="flex items-center gap-4 mb-8 border-b border-slate-100 pb-4">
+            <div class="bg-indigo-100 p-3 rounded-xl text-indigo-600">
+                <i class="fa-solid fa-user-plus text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Registrar Nuevo Usuario</h1>
+                <p class="text-sm text-slate-500">Alumno o Profesor</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('usuarios.registrar_usuario') }}" method="POST" class="space-y-6">
+
+            <!-- Documento -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-id-card text-indigo-500 mr-1"></i> Documento de Identidad (NIE/DUI)
+                </label>
+                <input type="text" name="documento_identidad" required value="{{ request.args.get('documento', '') }}"
+                    class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none font-mono text-lg"
+                    placeholder="Ej: 01234567-8">
+            </div>
+
+            <!-- Tipo de Usuario -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-user-tag text-indigo-500 mr-1"></i> Tipo de Usuario
+                </label>
+                <select name="tipo_usuario" required
+                    class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                    <option value="Alumno" {% if request.args.get('tipo')=='Alumno' %}selected{% endif %}>🎓 Alumno
+                    </option>
+                    <option value="Profesor" {% if request.args.get('tipo')=='Profesor' %}selected{% endif %}>👨‍
+                        Profesor</option>
+                </select>
+            </div>
+
+            <!-- Nombre y Apellido -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Nombre</label>
+                    <input type="text" name="nombre" required
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="Ej: Juan">
+                </div>
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Apellido</label>
+                    <input type="text" name="apellido" required
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="Ej: Pérez">
+                </div>
+            </div>
+
+            <!-- Grado y Sección -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Grado</label>
+                    <input type="text" name="grado"
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="Ej: 2° Bachillerato">
+                </div>
+                <div>
+                    <label
+                        class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Sección</label>
+                    <input type="text" name="seccion"
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="Ej: A">
+                </div>
+            </div>
+
+            <!-- Correo y Teléfono -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Correo
+                        (Opcional)</label>
+                    <input type="email" name="correo"
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="ejemplo@correo.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Teléfono
+                        (Opcional)</label>
+                    <input type="tel" name="telefono"
+                        class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="Ej: 7123-4567">
+                </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="flex gap-3 pt-4 border-t border-slate-100">
+                <button type="submit"
+                    class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-plus"></i> Registrar Usuario
+                </button>
+                <a href="{{ url_for('home.index') }}"
+                    class="flex-1 bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-xmark"></i> Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+
+</body>
+
+</html>

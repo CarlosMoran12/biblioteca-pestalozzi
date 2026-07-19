@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Resumen Mensual - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Navegación -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                <h1 class="text-2xl font-bold text-slate-800">Centro de Reportes</h1>
+                <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700"><i
+                        class="fa-solid fa-xmark text-2xl"></i></a>
+            </div>
+            <nav class="flex gap-6 border-b border-slate-200 flex-wrap">
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.dashboard' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Dashboard</a>
+
+                <a href="{{ url_for('reportes.rankings') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.rankings' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Rankings</a>
+
+                <a href="{{ url_for('reportes.estadisticas') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.estadisticas' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Estadísticas</a>
+
+                <a href="{{ url_for('reportes.prestamos_vencidos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_vencidos' %}active text-rose-600{% else %}text-rose-600{% endif %}">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Vencidos
+                </a>
+
+                <a href="{{ url_for('reportes.libros_sin_prestar') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.libros_sin_prestar' %}active text-amber-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-book-slash mr-1"></i> Sin Préstamos
+                </a>
+
+                <a href="{{ url_for('reportes.prestamos_activos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_activos' %}active text-emerald-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand mr-1"></i> Activos
+                </a>
+
+                <a href="{{ url_for('reportes.planeacion') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.planeacion' %}active text-purple-600{% else %}text-purple-600{% endif %}">
+                    <i class="fa-solid fa-chess mr-1"></i> Planeación
+                </a>
+
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.resumen_mensual' %}active text-indigo-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-file-lines mr-1"></i> Resumen Mensual
+                </a>
+            </nav>
+        </div>
+
+        <!-- Selector de Mes/Año -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-xl">
+            <form method="GET" action="{{ url_for('reportes.resumen_mensual') }}"
+                class="flex flex-col md:flex-row gap-4 items-end">
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Mes</label>
+                    <select name="mes"
+                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                        {% for num, nombre in meses_lista %}
+                        <option value="{{ num }}" {% if mes==num %}selected{% endif %}>{{ nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Año</label>
+                    <input type="number" name="anio" value="{{ anio }}" min="2020" max="2030"
+                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <button type="submit"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-semibold transition-all">
+                    <i class="fa-solid fa-magnifying-glass mr-2"></i>Ver Resumen
+                </button>
+                <a href="{{ url_for('reportes.exportar_resumen_mensual', anio=anio, mes=mes) }}"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-semibold transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel"></i>
+                    Exportar Excel
+                </a>
+            </form>
+        </div>
+
+        <!-- Título del Resumen -->
+        <div class="glass rounded-2xl p-8 shadow-2xl mb-6">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-slate-800 mb-2">
+                    <i class="fa-solid fa-chart-pie text-indigo-600 mr-3"></i>
+                    Resumen Ejecutivo
+                </h1>
+                <p class="text-2xl text-slate-600 font-semibold">{{ resumen.mes_nombre }} {{ resumen.anio }}</p>
+            </div>
+
+            <!-- Métricas Principales -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Préstamos -->
+                <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <i class="fa-solid fa-book-open text-3xl opacity-80"></i>
+                        <span class="text-xs font-bold bg-white/20 px-2 py-1 rounded">PRÉSTAMOS</span>
+                    </div>
+                    <p class="text-4xl font-bold mb-2">{{ resumen.prestamos_actual }}</p>
+                    <div class="flex items-center gap-2 text-sm">
+                        {% if resumen.prestamos_cambio >= 0 %}
+                        <i class="fa-solid fa-arrow-up text-emerald-300"></i>
+                        <span class="text-emerald-300 font-semibold">{{ resumen.prestamos_cambio }}%</span>
+                        {% else %}
+                        <i class="fa-solid fa-arrow-down text-rose-300"></i>
+                        <span class="text-rose-300 font-semibold">{{ resumen.prestamos_cambio | abs }}%</span>
+                        {% endif %}
+                        <span class="opacity-75">vs mes anterior</span>
+                    </div>
+                </div>
+
+                <!-- Usuarios Nuevos -->
+                <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <i class="fa-solid fa-user-plus text-3xl opacity-80"></i>
+                        <span class="text-xs font-bold bg-white/20 px-2 py-1 rounded">USUARIOS</span>
+                    </div>
+                    <p class="text-4xl font-bold mb-2">{{ resumen.usuarios_nuevos }}</p>
+                    <p class="text-sm opacity-75">Usuarios nuevos registrados</p>
+                </div>
+
+                <!-- Libros Nuevos -->
+                <div class="bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <i class="fa-solid fa-book text-3xl opacity-80"></i>
+                        <span class="text-xs font-bold bg-white/20 px-2 py-1 rounded">LIBROS</span>
+                    </div>
+                    <p class="text-4xl font-bold mb-2">{{ resumen.libros_nuevos }}</p>
+                    <p class="text-sm opacity-75">Libros incorporados</p>
+                </div>
+
+                <!-- Vencidos -->
+                <div class="bg-gradient-to-br from-rose-500 to-rose-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <i class="fa-solid fa-triangle-exclamation text-3xl opacity-80"></i>
+                        <span class="text-xs font-bold bg-white/20 px-2 py-1 rounded">VENCIDOS</span>
+                    </div>
+                    <p class="text-4xl font-bold mb-2">{{ resumen.prestamos_vencidos }}</p>
+                    <p class="text-sm opacity-75">Préstamos en mora</p>
+                </div>
+            </div>
+
+            <!-- Destacados -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Libro Más Solicitado -->
+                <div class="bg-slate-50 rounded-xl p-6 border-l-4 border-indigo-500">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="bg-indigo-100 p-3 rounded-lg">
+                            <i class="fa-solid fa-trophy text-indigo-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 uppercase font-bold">Libro Más Solicitado</p>
+                            <p class="text-xl font-bold text-slate-800">{{ resumen.libro_mas_solicitado }}</p>
+                            <p class="text-sm text-slate-600">{{ resumen.libro_mas_solicitado_autor }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-3 text-center">
+                        <span class="text-3xl font-bold text-indigo-600">{{ resumen.libro_mas_solicitado_total }}</span>
+                        <span class="text-sm text-slate-600 ml-2">préstamos</span>
+                    </div>
+                </div>
+
+                <!-- Categoría Líder -->
+                <div class="bg-slate-50 rounded-xl p-6 border-l-4 border-emerald-500">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="bg-emerald-100 p-3 rounded-lg">
+                            <i class="fa-solid fa-layer-group text-emerald-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 uppercase font-bold">Categoría Líder</p>
+                            <p class="text-xl font-bold text-slate-800">{{ resumen.categoria_lider }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-3 text-center">
+                        <span class="text-3xl font-bold text-emerald-600">{{ resumen.categoria_lider_total }}</span>
+                        <span class="text-sm text-slate-600 ml-2">préstamos</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Análisis Automático -->
+            <div class="mt-8 p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-200">
+                <h3 class="font-bold text-indigo-800 text-lg mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    Análisis Automático del Sistema
+                </h3>
+                <div class="space-y-2 text-sm text-slate-700">
+                    {% if resumen.prestamos_cambio > 20 %}
+                    <p>✅ <strong>Excelente crecimiento:</strong> Los préstamos aumentaron un {{ resumen.prestamos_cambio
+                        }}% respecto al mes anterior. ¡La biblioteca está en auge!</p>
+                    {% elif resumen.prestamos_cambio > 0 %}
+                    <p>📈 <strong>Crecimiento positivo:</strong> Los préstamos aumentaron un {{ resumen.prestamos_cambio
+                        }}%. Buen ritmo de uso de la biblioteca.</p>
+                    {% elif resumen.prestamos_cambio == 0 %}
+                    <p>➡️ <strong>Estabilidad:</strong> Los préstamos se mantuvieron iguales al mes anterior. Considere
+                        actividades de promoción.</p>
+                    {% else %}
+                    <p>⚠️ <strong>Descenso detectado:</strong> Los préstamos disminuyeron un {{ resumen.prestamos_cambio
+                        | abs }}%. Se recomienda revisar estrategias de fomento a la lectura.</p>
+                    {% endif %}
+
+                    {% if resumen.prestamos_vencidos > 0 %}
+                    <p>⚠️ <strong>Atención:</strong> Hay {{ resumen.prestamos_vencidos }} préstamo(s) vencido(s) de este
+                        mes. Considere enviar recordatorios.</p>
+                    {% endif %}
+
+                    {% if resumen.libros_nuevos > 5 %}
+                    <p>📚 <strong>Inventario en crecimiento:</strong> Se incorporaron {{ resumen.libros_nuevos }} nuevos
+                        libros este mes.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

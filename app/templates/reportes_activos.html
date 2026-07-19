@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Préstamos Activos - Biblioteca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Navegación -->
+        <div class="glass rounded-2xl p-6 mb-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                <h1 class="text-2xl font-bold text-slate-800">Centro de Reportes</h1>
+                <a href="{{ url_for('home.index') }}" class="text-slate-500 hover:text-slate-700"><i
+                        class="fa-solid fa-xmark text-2xl"></i></a>
+            </div>
+            <nav class="flex gap-6 border-b border-slate-200 flex-wrap">
+                <a href="{{ url_for('reportes.dashboard') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.dashboard' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Dashboard</a>
+
+                <a href="{{ url_for('reportes.rankings') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.rankings' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Rankings</a>
+
+                <a href="{{ url_for('reportes.estadisticas') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.estadisticas' %}active text-indigo-600{% else %}text-slate-600{% endif %}">Estadísticas</a>
+
+                <a href="{{ url_for('reportes.prestamos_vencidos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_vencidos' %}active text-rose-600{% else %}text-rose-600{% endif %}">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Vencidos
+                </a>
+
+                <a href="{{ url_for('reportes.libros_sin_prestar') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.libros_sin_prestar' %}active text-amber-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-book-slash mr-1"></i> Sin Préstamos
+                </a>
+
+                <a href="{{ url_for('reportes.prestamos_activos') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.prestamos_activos' %}active text-emerald-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand mr-1"></i> Activos
+                </a>
+
+                <a href="{{ url_for('reportes.planeacion') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.planeacion' %}active text-purple-600{% else %}text-purple-600{% endif %}">
+                    <i class="fa-solid fa-chess mr-1"></i> Planeación
+                </a>
+
+                <a href="{{ url_for('reportes.resumen_mensual') }}"
+                    class="nav-link px-4 py-2 font-semibold {% if request.endpoint == 'reportes.resumen_mensual' %}active text-indigo-600{% else %}text-slate-600{% endif %}">
+                    <i class="fa-solid fa-file-lines mr-1"></i> Resumen Mensual
+                </a>
+            </nav>
+        </div>
+
+        <!-- Contenido -->
+        <div class="glass rounded-2xl p-8 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-800 flex items-center gap-3">
+                        <i class="fa-solid fa-hand-holding-hand text-emerald-600"></i>
+                        Préstamos Activos
+                    </h1>
+                    <p class="text-slate-500 mt-1">Listado de todos los libros actualmente prestados</p>
+                </div>
+                <div class="flex gap-3">
+                    <span
+                        class="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-full font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group"></i> {{ activos|length }} Préstamos
+                    </span>
+                    <a href="{{ url_for('reportes.exportar_prestamos_activos') }}"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-semibold transition-all flex items-center gap-2 shadow-lg hover:shadow-xl">
+                        <i class="fa-solid fa-file-excel"></i>
+                        Descargar Excel
+                    </a>
+                </div>
+            </div>
+
+            {% if activos %}
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-600 uppercase font-semibold">
+                        <tr>
+                            <th class="px-6 py-4">ID</th>
+                            <th class="px-6 py-4">Usuario</th>
+                            <th class="px-6 py-4">Tipo</th>
+                            <th class="px-6 py-4">Libros</th>
+                            <th class="px-6 py-4">Fecha Salida</th>
+                            <th class="px-6 py-4">Fecha Límite</th>
+                            <th class="px-6 py-4 text-center">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+                        {% for a in activos %}
+                        <tr class="hover:bg-emerald-50/50 transition-colors">
+                            <td class="px-6 py-4 font-mono text-xs text-slate-500">#{{ a.id }}</td>
+                            <td class="px-6 py-4 font-semibold text-slate-800">{{ a.nombre_usuario }}</td>
+                            <td class="px-6 py-4">
+                                <span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600">{{
+                                    a.tipo_usuario or 'N/A' }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-slate-700 max-w-xs truncate" title="{{ a.titulos_libros }}">
+                                {{ a.titulos_libros }}
+                            </td>
+                            <td class="px-6 py-4 text-slate-600">{{ a.fecha_salida.strftime('%d/%m/%Y') }}</td>
+                            <td class="px-6 py-4 text-slate-600 font-medium">{{
+                                a.fecha_devolucion_limite.strftime('%d/%m/%Y') }}</td>
+                            <td class="px-6 py-4 text-center">
+                                {# Extraemos los días como entero para evitar errores #}
+                                {% set dias = a.dias_restantes.days if a.dias_restantes is not none and
+                                a.dias_restantes.__class__.__name__ == 'timedelta' else (a.dias_restantes | int) %}
+
+                                {% if dias < 0 %} <span
+                                    class="bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-xs font-bold">
+                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Vencido ({{ dias | abs }}
+                                    días)
+                                    </span>
+                                    {% elif dias <= 2 %} <span
+                                        class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-bold">
+                                        <i class="fa-solid fa-clock mr-1"></i> Por vencer ({{ dias }} días)
+                                        </span>
+                                        {% else %}
+                                        <span
+                                            class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold">
+                                            <i class="fa-solid fa-check mr-1"></i> En tiempo ({{ dias }} días)
+                                        </span>
+                                        {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-16">
+                <div class="bg-emerald-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-check text-emerald-600 text-4xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-800 mb-2">¡Todo devuelto!</h3>
+                <p class="text-slate-600">No hay préstamos activos en este momento</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+
+</html>
