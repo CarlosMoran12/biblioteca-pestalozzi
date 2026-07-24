@@ -1,149 +1,452 @@
 from flask import Flask
 from config import Config
 from psycopg2 import pool
-import psycopg2
+from werkzeug.security import generate_password_hash
 import click
+
 from app.db import close_db, get_db
+from app.repositories.auth_repository import (
+    crear_cuenta,
+    existe_usuario,
+)
+
 
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
-    
-    app.config['TEMPLATES_AUTO_RELOAD'] = True
-    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
-    
-    # 1. Inicializar el pool de conexiones
+
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+    # =========================================================
+    # 1. INICIALIZAR EL POOL DE CONEXIONES
+    # =========================================================
     try:
         app.db_pool = pool.ThreadedConnectionPool(
-            5, 20,
-            host=app.config['DB_HOST'],
-            port=app.config['DB_PORT'],
-            dbname=app.config['DB_NAME'],
-            user=app.config['DB_USER'],
-            password=app.config['DB_PASSWORD'],
-            client_encoding='utf8'
+            minconn=5,
+            maxconn=20,
+            host=app.config["DB_HOST"],
+            port=app.config["DB_PORT"],
+            dbname=app.config["DB_NAME"],
+            user=app.config["DB_USER"],
+            password=app.config["DB_PASSWORD"],
+            client_encoding="utf8",
         )
-    except Exception as e:
-        print(f"Error crítico: No se pudo inicializar el pool de PostgreSQL: {e}")
 
-    # 2. Teardown para limpiar conexiones
+        app.extensions["db_pool"] = app.db_pool
+
+        print("Pool de PostgreSQL inicializado correctamente.")
+
+    except Exception as error:
+        app.db_pool = None
+
+        print(
+            "Error crítico: no se pudo inicializar "
+            f"el pool de PostgreSQL: {error}"
+        )
+
+    # =========================================================
+    # 2. DEVOLVER CONEXIONES AL POOL
+    # =========================================================
     app.teardown_appcontext(close_db)
-    
-    # 3. Comando CLI para inicializar BD
+
+    # =========================================================
+    # 3. COMANDO: INICIALIZAR BASE DE DATOS
+    # =========================================================
     @app.cli.command("init-db")
     def init_db_command():
-        """Inicializa las tablas de la BD con el esquema y restricciones reales."""
+        """
+        Inicializa las tablas, índices y restricciones.
+        """
+
         db = get_db()
+
         if db is None:
-            click.echo("Error: No se pudo conectar a la base de datos.")
+            click.echo(
+                "Error: no se pudo conectar a la base de datos."
+            )
             return
-            
+
         cur = db.cursor()
-        
+
         try:
-            # TABLA: CATEGORIAS
-            cur.execute('''
+            # =================================================
+            # TABLA: CATEGORÍAS
+            # =================================================
+            cur.execute(
+                """
                 CREATE TABLE IF NOT EXISTS categorias (
                     id SERIAL PRIMARY KEY,
                     nombre VARCHAR(100) UNIQUE NOT NULL
                 )
-            ''')
-            cur.execute('SELECT COUNT(*) FROM categorias')
-            if cur.fetchone()[0] == 0:
-                categorias_iniciales = ['Ficción', 'No Ficción', 'Ciencia', 'Historia', 'Infantil', 'Arte', 'Tecnología', 'Otros']
-                for cat in categorias_iniciales:
-                    cur.execute('INSERT INTO categorias (nombre) VALUES (%s) ON CONFLICT DO NOTHING', (cat,))
+                """
+            )
 
+            cur.execute(
+                """
+                SELECT COUNT(*)
+                FROM categorias
+                """
+            )
+
+            if cur.fetchone()[0] == 0:
+                categorias_iniciales = [
+                    "Ficción",
+                    "No Ficción",
+                    "Ciencia",
+                    "Historia",
+                    "Infantil",
+                    "Arte",
+                    "Tecnología",
+                    "Otros",
+                ]
+
+                for categoria in categorias_iniciales:
+                    cur.execute(
+                        """
+                        INSERT INTO categorias (nombre)
+                        VALUES (%s)
+                        ON CONFLICT DO NOTHING
+                        """,
+                        (categoria,),
+                    )
+
+            # =================================================
             # TABLA: LIBROS
-            cur.execute('''
+            # =================================================
+            cur.execute(
+                """
                 CREATE TABLE IF NOT EXISTS libros (
                     id SERIAL PRIMARY KEY,
                     codigo VARCHAR(100) UNIQUE NOT NULL,
                     titulo VARCHAR(255) NOT NULL,
                     autor VARCHAR(255) NOT NULL,
-                    categoria_id INTEGER REFERENCES categorias(id) ON DELETE RESTRICT,
-                    estado_prestamo VARCHAR(20) DEFAULT 'Disponible',
+                    categoria_id INTEGER
+                        REFERENCES categorias(id)
+                        ON DELETE RESTRICT,
+                    estado_prestamo VARCHAR(20)
+                        DEFAULT 'Disponible',
                     ubicacion VARCHAR(100) NOT NULL,
                     cantidad INTEGER NOT NULL DEFAULT 1,
-                    precio_unitario NUMERIC(10,2) NOT NULL DEFAULT 0.00
+                    precio_unitario NUMERIC(10, 2)
+                        NOT NULL DEFAULT 0.00
                 )
-            ''')
+                """
+            )
 
+            # =================================================
             # TABLA: LECTORES
-            cur.execute('''
+            # =================================================
+            cur.execute(
+                """
                 CREATE TABLE IF NOT EXISTS lectores (
                     id SERIAL PRIMARY KEY,
                     nombre VARCHAR(100) NOT NULL,
                     apellido VARCHAR(100) NOT NULL,
-                    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('Estudiante','Profesor')),
+                    tipo VARCHAR(20) NOT NULL
+                        CHECK (
+                            tipo IN (
+                                'Estudiante',
+                                'Profesor'
+                            )
+                        ),
                     nie VARCHAR(20) UNIQUE,
                     dui VARCHAR(20) UNIQUE,
                     telefono VARCHAR(20),
                     grado VARCHAR(50),
                     seccion VARCHAR(20),
                     correo VARCHAR(100),
-                    activo BOOLEAN DEFAULT TRUE,
-                    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    activo BOOLEAN NOT NULL DEFAULT TRUE,
+                    fecha_registro TIMESTAMP
+                        NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     observaciones TEXT
                 )
-            ''')
+                """
+            )
 
-            # TABLA: PRESTAMOS
-            cur.execute('''
+            # =================================================
+            # TABLA: PRÉSTAMOS
+            # =================================================
+            cur.execute(
+                """
                 CREATE TABLE IF NOT EXISTS prestamos (
                     id SERIAL PRIMARY KEY,
                     tipo_prestamo VARCHAR(20) NOT NULL,
                     beneficiario VARCHAR(100) NOT NULL,
-                    fecha_salida TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    fecha_salida TIMESTAMP
+                        NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     fecha_devolucion_limite DATE NOT NULL,
-                    estado VARCHAR(20) DEFAULT 'Activo' CHECK (estado IN ('Activo','Devuelto','En Mora')),
+                    estado VARCHAR(20)
+                        NOT NULL DEFAULT 'Activo'
+                        CHECK (
+                            estado IN (
+                                'Activo',
+                                'Devuelto',
+                                'En Mora'
+                            )
+                        ),
                     observaciones TEXT
                 )
-            ''')
+                """
+            )
 
-            # TABLA: PRESTAMO_DETALLES
-            cur.execute('''
+            # =================================================
+            # TABLA: DETALLES DE PRÉSTAMOS
+            # =================================================
+            cur.execute(
+                """
                 CREATE TABLE IF NOT EXISTS prestamo_detalles (
                     id SERIAL PRIMARY KEY,
-                    prestamo_id INTEGER NOT NULL REFERENCES prestamos(id) ON DELETE CASCADE,
-                    codigo_libro VARCHAR(100) NOT NULL REFERENCES libros(codigo) ON DELETE RESTRICT
+                    prestamo_id INTEGER NOT NULL
+                        REFERENCES prestamos(id)
+                        ON DELETE CASCADE,
+                    codigo_libro VARCHAR(100) NOT NULL
+                        REFERENCES libros(codigo)
+                        ON DELETE RESTRICT
                 )
-            ''')
+                """
+            )
 
-            # RESTRICCIONES E ÍNDICES
-            try:
-                cur.execute('''
-                    ALTER TABLE prestamo_detalles 
-                    ADD CONSTRAINT uq_prestamo_libro UNIQUE (prestamo_id, codigo_libro)
-                ''')
-            except psycopg2.errors.DuplicateObject:
-                db.rollback()
-            except Exception:
-                db.rollback()
+            # =================================================
+            # TABLA: CUENTAS
+            # =================================================
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS cuentas (
+                    id SERIAL PRIMARY KEY,
+                    nombre VARCHAR(150) NOT NULL,
+                    usuario VARCHAR(80) NOT NULL UNIQUE,
+                    password_hash VARCHAR(255) NOT NULL,
+                    rol VARCHAR(30) NOT NULL
+                        DEFAULT 'Consulta'
+                        CHECK (
+                            rol IN (
+                                'Administrador',
+                                'Bibliotecario',
+                                'Consulta'
+                            )
+                        ),
+                    activo BOOLEAN NOT NULL DEFAULT TRUE,
+                    fecha_creacion TIMESTAMP
+                        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    ultima_actualizacion TIMESTAMP
+                        NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
 
-            cur.execute('CREATE INDEX IF NOT EXISTS idx_prestamo_codigo ON prestamo_detalles(codigo_libro)')
-            cur.execute('CREATE INDEX IF NOT EXISTS idx_prestamo_id ON prestamo_detalles(prestamo_id)')
+            # =================================================
+            # RESTRICCIÓN ÚNICA DE DETALLES
+            # =================================================
+            cur.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS
+                    uq_prestamo_libro
+                ON prestamo_detalles (
+                    prestamo_id,
+                    codigo_libro
+                )
+                """
+            )
+
+            # =================================================
+            # ÍNDICES
+            # =================================================
+            cur.execute(
+                """
+                CREATE INDEX IF NOT EXISTS
+                    idx_prestamo_codigo
+                ON prestamo_detalles(codigo_libro)
+                """
+            )
+
+            cur.execute(
+                """
+                CREATE INDEX IF NOT EXISTS
+                    idx_prestamo_id
+                ON prestamo_detalles(prestamo_id)
+                """
+            )
+
+            cur.execute(
+                """
+                CREATE INDEX IF NOT EXISTS
+                    idx_cuentas_usuario
+                ON cuentas(usuario)
+                """
+            )
+
+            cur.execute(
+                """
+                CREATE INDEX IF NOT EXISTS
+                    idx_cuentas_activo
+                ON cuentas(activo)
+                """
+            )
 
             db.commit()
-            click.echo("¡Base de datos mapeada al 100%!")
-            
-        except Exception as e:
+
+            click.echo(
+                "¡Base de datos inicializada correctamente!"
+            )
+            click.echo(
+                "La tabla cuentas ya está disponible."
+            )
+
+        except Exception as error:
             db.rollback()
-            click.echo(f"Error crítico durante la inicialización: {e}")
+
+            click.echo(
+                "Error crítico durante la inicialización: "
+                f"{error}"
+            )
+
         finally:
             cur.close()
-            
-    # 4. Registrar Blueprints (Indentación corregida al nivel de create_app)
+
+    # =========================================================
+    # 4. COMANDO: CREAR CUENTA
+    # =========================================================
+    @app.cli.command("crear-cuenta")
+    @click.option(
+        "--nombre",
+        prompt="Nombre completo",
+    )
+    @click.option(
+        "--usuario",
+        prompt="Nombre de usuario",
+    )
+    @click.option(
+        "--password",
+        prompt="Contraseña",
+        hide_input=True,
+        confirmation_prompt="Repite la contraseña",
+    )
+    @click.option(
+        "--rol",
+        type=click.Choice(
+            [
+                "Administrador",
+                "Bibliotecario",
+                "Consulta",
+            ],
+            case_sensitive=False,
+        ),
+        default="Administrador",
+        show_default=True,
+    )
+    def crear_cuenta_command(
+        nombre,
+        usuario,
+        password,
+        rol,
+    ):
+        """
+        Crea una cuenta con contraseña cifrada.
+        """
+
+        nombre = nombre.strip()
+        usuario = usuario.strip().lower()
+
+        roles_validos = {
+            "administrador": "Administrador",
+            "bibliotecario": "Bibliotecario",
+            "consulta": "Consulta",
+        }
+
+        rol = roles_validos.get(
+            rol.lower(),
+            "Consulta",
+        )
+
+        if not nombre:
+            click.echo(
+                "Error: el nombre no puede estar vacío."
+            )
+            return
+
+        if len(usuario) < 4:
+            click.echo(
+                "Error: el usuario debe tener "
+                "al menos 4 caracteres."
+            )
+            return
+
+        if len(password) < 8:
+            click.echo(
+                "Error: la contraseña debe tener "
+                "al menos 8 caracteres."
+            )
+            return
+
+        if existe_usuario(usuario):
+            click.echo(
+                f"Error: el usuario '{usuario}' ya existe."
+            )
+            return
+
+        password_hash = generate_password_hash(password)
+
+        try:
+            cuenta_id = crear_cuenta(
+                nombre=nombre,
+                usuario=usuario,
+                password_hash=password_hash,
+                rol=rol,
+                activo=True,
+            )
+
+            click.echo("")
+            click.echo(
+                "Cuenta creada correctamente."
+            )
+            click.echo(
+                f"ID: {cuenta_id}"
+            )
+            click.echo(
+                f"Usuario: {usuario}"
+            )
+            click.echo(
+                f"Rol: {rol}"
+            )
+
+        except Exception as error:
+            click.echo(
+                "No se pudo crear la cuenta: "
+                f"{error}"
+            )
+
+    # =========================================================
+    # 5. REGISTRAR BLUEPRINTS
+    # =========================================================
+    from app.controllers.auth_controller import auth_bp
     from app.controllers.home_controller import home_bp
     from app.controllers.inventario_controller import inventario_bp
     from app.controllers.prestamos_controller import prestamos_bp
     from app.controllers.usuarios_controller import usuarios_bp
     from app.controllers.reportes_controller import reportes_bp
-    
+
+    app.register_blueprint(auth_bp)
     app.register_blueprint(home_bp)
-    app.register_blueprint(inventario_bp, url_prefix='/inventario')
-    app.register_blueprint(prestamos_bp, url_prefix='/prestamos')
-    app.register_blueprint(usuarios_bp, url_prefix='/usuarios')
-    app.register_blueprint(reportes_bp, url_prefix='/reportes')
+
+    app.register_blueprint(
+        inventario_bp,
+        url_prefix="/inventario",
+    )
+
+    app.register_blueprint(
+        prestamos_bp,
+        url_prefix="/prestamos",
+    )
+
+    app.register_blueprint(
+        usuarios_bp,
+        url_prefix="/usuarios",
+    )
+
+    app.register_blueprint(
+        reportes_bp,
+        url_prefix="/reportes",
+    )
 
     return app

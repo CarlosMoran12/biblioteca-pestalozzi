@@ -317,24 +317,17 @@
                         </div>
 
                         <form
-                            method="POST"
-                            action="{{ url_for('auth.logout') }}"
-                        >
-                            <button
-                                type="submit"
-                                class="w-full flex items-center
-                                       px-3 py-2.5 rounded-lg
-                                       hover:bg-rose-50
-                                       text-slate-700
-                                       hover:text-rose-600
-                                       transition-colors"
-                            >
-                                <i
-                                    class="fa-solid fa-right-from-bracket mr-3"
-                                ></i>
-                                Cerrar sesión
-                            </button>
-                        </form>
+    method="POST"
+    action="{{ url_for('auth.logout') }}"
+    class="d-inline"
+>
+    <button
+        type="submit"
+        class="btn btn-outline-danger"
+    >
+        Cerrar sesión
+    </button>
+</form>
 
                     </div>
 

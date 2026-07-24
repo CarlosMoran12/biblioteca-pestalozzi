@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Crear cuenta | Biblioteca Pestalozzi</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+</head>
+
+<body
+    class="min-h-screen bg-gradient-to-br
+           from-indigo-600 via-violet-600
+           to-purple-800 flex items-center
+           justify-center p-4"
+>
+
+    <div
+        class="w-full max-w-5xl bg-white
+               rounded-3xl shadow-2xl
+               overflow-hidden grid
+               lg:grid-cols-2"
+    >
+
+        <!-- Panel izquierdo -->
+        <section
+            class="hidden lg:flex flex-col
+                   justify-between p-12 text-white
+                   bg-gradient-to-br
+                   from-indigo-600
+                   via-violet-600
+                   to-purple-900"
+        >
+
+            <div>
+                <div class="flex items-center gap-4">
+
+                    <div
+                        class="w-14 h-14 rounded-2xl
+                               bg-white/15 border
+                               border-white/20
+                               flex items-center
+                               justify-center text-2xl"
+                    >
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-white/75">
+                            Sistema institucional
+                        </p>
+
+                        <h1 class="text-2xl font-bold">
+                            Biblioteca Pestalozzi
+                        </h1>
+                    </div>
+
+                </div>
+            </div>
+
+            <div>
+                <p
+                    class="uppercase tracking-[0.25em]
+                           text-sm font-semibold
+                           text-white/70 mb-5"
+                >
+                    Crear una cuenta
+                </p>
+
+                <h2
+                    class="text-4xl font-bold
+                           leading-tight mb-5"
+                >
+                    Accede al catálogo y consulta la biblioteca.
+                </h2>
+
+                <p class="text-lg text-white/80 leading-relaxed">
+                    Tu cuenta será revisada por un administrador
+                    antes de permitirte ingresar al sistema.
+                </p>
+            </div>
+
+            <p class="text-sm text-white/70">
+                Colegio Pestalozzi · Plataforma segura
+            </p>
+
+        </section>
+
+        <!-- Panel derecho -->
+        <section class="p-8 sm:p-12">
+
+            <div class="max-w-md mx-auto">
+
+                <div class="mb-8">
+                    <p
+                        class="text-indigo-600
+                               font-bold uppercase
+                               text-sm"
+                    >
+                        Registro
+                    </p>
+
+                    <h2
+                        class="text-3xl font-bold
+                               text-slate-900 mt-2"
+                    >
+                        Crear cuenta
+                    </h2>
+
+                    <p class="text-slate-500 mt-2">
+                        Completa tus datos para solicitar acceso.
+                    </p>
+                </div>
+
+                {% with mensajes =
+                    get_flashed_messages(with_categories=true)
+                %}
+
+                    {% if mensajes %}
+                        <div class="space-y-3 mb-6">
+
+                            {% for categoria, mensaje in mensajes %}
+
+                                <div
+                                    class="rounded-xl px-4 py-3
+                                           text-sm font-medium
+                                    {% if categoria == 'danger' %}
+                                        bg-red-50 text-red-700
+                                        border border-red-200
+                                    {% elif categoria == 'success' %}
+                                        bg-green-50 text-green-700
+                                        border border-green-200
+                                    {% elif categoria == 'warning' %}
+                                        bg-yellow-50 text-yellow-700
+                                        border border-yellow-200
+                                    {% else %}
+                                        bg-blue-50 text-blue-700
+                                        border border-blue-200
+                                    {% endif %}
+                                    "
+                                >
+                                    {{ mensaje }}
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+                    {% endif %}
+
+                {% endwith %}
+
+                <form
+                    method="POST"
+                    action="{{ url_for('auth.register') }}"
+                    class="space-y-5"
+                >
+
+                    <div>
+                        <label
+                            for="nombre"
+                            class="block text-sm font-semibold
+                                   text-slate-700 mb-2"
+                        >
+                            Nombre completo
+                        </label>
+
+                        <div class="relative">
+
+                            <span
+                                class="absolute inset-y-0 left-0
+                                       flex items-center pl-4
+                                       text-slate-400"
+                            >
+                                <i class="fa-solid fa-id-card"></i>
+                            </span>
+
+                            <input
+                                type="text"
+                                id="nombre"
+                                name="nombre"
+                                value="{{ nombre or '' }}"
+                                required
+                                autofocus
+                                autocomplete="name"
+                                placeholder="Escribe tu nombre completo"
+                                class="w-full rounded-xl border
+                                       border-slate-300 py-3
+                                       pl-11 pr-4
+                                       focus:outline-none
+                                       focus:ring-2
+                                       focus:ring-indigo-500"
+                            >
+
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            for="usuario"
+                            class="block text-sm font-semibold
+                                   text-slate-700 mb-2"
+                        >
+                            Nombre de usuario
+                        </label>
+
+                        <div class="relative">
+
+                            <span
+                                class="absolute inset-y-0 left-0
+                                       flex items-center pl-4
+                                       text-slate-400"
+                            >
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+
+                            <input
+                                type="text"
+                                id="usuario"
+                                name="usuario"
+                                value="{{ usuario or '' }}"
+                                required
+                                autocomplete="username"
+                                placeholder="Elige un usuario"
+                                class="w-full rounded-xl border
+                                       border-slate-300 py-3
+                                       pl-11 pr-4
+                                       focus:outline-none
+                                       focus:ring-2
+                                       focus:ring-indigo-500"
+                            >
+
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            for="password"
+                            class="block text-sm font-semibold
+                                   text-slate-700 mb-2"
+                        >
+                            Contraseña
+                        </label>
+
+                        <div class="relative">
+
+                            <span
+                                class="absolute inset-y-0 left-0
+                                       flex items-center pl-4
+                                       text-slate-400"
+                            >
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                required
+                                minlength="8"
+                                autocomplete="new-password"
+                                placeholder="Mínimo 8 caracteres"
+                                class="w-full rounded-xl border
+                                       border-slate-300 py-3
+                                       pl-11 pr-4
+                                       focus:outline-none
+                                       focus:ring-2
+                                       focus:ring-indigo-500"
+                            >
+
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            for="confirmar_password"
+                            class="block text-sm font-semibold
+                                   text-slate-700 mb-2"
+                        >
+                            Confirmar contraseña
+                        </label>
+
+                        <div class="relative">
+
+                            <span
+                                class="absolute inset-y-0 left-0
+                                       flex items-center pl-4
+                                       text-slate-400"
+                            >
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </span>
+
+                            <input
+                                type="password"
+                                id="confirmar_password"
+                                name="confirmar_password"
+                                required
+                                minlength="8"
+                                autocomplete="new-password"
+                                placeholder="Repite tu contraseña"
+                                class="w-full rounded-xl border
+                                       border-slate-300 py-3
+                                       pl-11 pr-4
+                                       focus:outline-none
+                                       focus:ring-2
+                                       focus:ring-indigo-500"
+                            >
+
+                        </div>
+                    </div>
+
+                    <div
+                        class="rounded-xl bg-indigo-50
+                               border border-indigo-100
+                               p-4 text-sm text-indigo-700"
+                    >
+                        <i
+                            class="fa-solid fa-circle-info mr-2"
+                        ></i>
+
+                        La cuenta quedará pendiente hasta que
+                        un administrador la active.
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full rounded-xl
+                               bg-indigo-600 text-white
+                               font-semibold py-3
+                               hover:bg-indigo-700
+                               transition-colors shadow-lg"
+                    >
+                        Crear cuenta
+
+                        <i
+                            class="fa-solid fa-arrow-right
+                                   ml-2"
+                        ></i>
+                    </button>
+
+                </form>
+
+                <p
+                    class="text-center text-sm
+                           text-slate-500 mt-7"
+                >
+                    ¿Ya tienes una cuenta?
+
+                    <a
+                        href="{{ url_for('auth.login') }}"
+                        class="font-semibold text-indigo-600
+                               hover:text-indigo-700"
+                    >
+                        Iniciar sesión
+                    </a>
+                </p>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</body>
+
+</html>
