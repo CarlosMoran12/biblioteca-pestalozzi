@@ -10,353 +10,377 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <link
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         rel="stylesheet"
     >
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
+        :root {
+            color-scheme: light;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.14), transparent 28%),
+                linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
         }
 
         .glass {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .stat-card {
-            transition: all 0.3s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.28);
         }
 
         .glow {
-            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+            box-shadow: 0 0 22px rgba(79, 70, 229, 0.28);
+        }
+
+        .stat-card {
+            transition:
+                transform 0.25s ease,
+                box-shadow 0.25s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
+        }
+
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            white-space: nowrap;
+        }
+
+        .dropdown-panel {
+            transform: translateY(6px);
+            transition:
+                opacity 0.18s ease,
+                visibility 0.18s ease,
+                transform 0.18s ease;
+        }
+
+        .dropdown:hover .dropdown-panel,
+        .dropdown:focus-within .dropdown-panel {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        ::selection {
+            background: rgba(79, 70, 229, 0.18);
         }
     </style>
 
     {% block styles %}{% endblock %}
 </head>
 
-<body class="min-h-screen p-4 md:p-6">
+<body class="min-h-screen px-3 py-4 md:px-5 md:py-6">
 
-    <div class="max-w-7xl mx-auto">
+    <div class="mx-auto w-full max-w-[1480px]">
 
-        <!-- Barra principal -->
+        <!-- =====================================================
+             BARRA PRINCIPAL
+        ====================================================== -->
         <nav
-            class="relative z-50 glass rounded-2xl p-4 mb-6 shadow-xl
-                   flex flex-col xl:flex-row items-center gap-4"
+            class="glass relative z-50 mb-6 rounded-3xl px-4 py-3 shadow-2xl
+                   lg:px-5"
         >
+            <div class="flex flex-col gap-4">
 
-            <!-- Logo y título -->
-            <div class="flex items-center gap-4 flex-shrink-0 w-full xl:w-auto">
+                <!-- Fila superior -->
+                <div class="flex flex-col gap-4 xl:flex-row xl:items-center">
 
-                <div class="bg-indigo-600 p-3 rounded-xl text-white glow">
-                    <i class="fa-solid fa-book-open-reader text-xl"></i>
-                </div>
-
-                <div>
-                    <h1 class="text-lg font-bold text-slate-800 leading-none">
-                        Biblioteca Pestalozzi
-                    </h1>
-
-                    <p class="text-xs text-slate-500 font-medium mt-1">
-                        Panel de Control
-                        {% if fecha_actual %}
-                            • {{ fecha_actual }}
-                        {% endif %}
-                    </p>
-                </div>
-
-            </div>
-
-            <!-- Buscador universal -->
-            <div class="relative flex-1 w-full xl:max-w-xl">
-
-                <div class="relative">
-                    <input
-                        type="text"
-                        id="buscador-universal"
-                        placeholder="Buscar lectores, libros o préstamos..."
-                        class="w-full px-4 py-2.5 pl-11 pr-4 bg-slate-50
-                               border border-slate-200 rounded-xl
-                               focus:ring-2 focus:ring-indigo-500
-                               focus:border-indigo-500 outline-none
-                               transition-all text-sm"
-                        autocomplete="off"
-                    >
-
-                    <i
-                        class="fa-solid fa-magnifying-glass absolute left-4
-                               top-1/2 transform -translate-y-1/2
-                               text-slate-400"
-                    ></i>
-                </div>
-
-                <div
-                    id="resultados-busqueda"
-                    class="hidden absolute top-full left-0 right-0 mt-2
-                           bg-white rounded-xl shadow-2xl
-                           border border-slate-200 z-50
-                           max-h-[60vh] overflow-y-auto"
-                ></div>
-
-            </div>
-
-            <!-- Navegación -->
-            <div
-                class="flex items-center gap-2 flex-shrink-0
-                       flex-wrap justify-center w-full xl:w-auto"
-            >
-
-                <!-- Dashboard -->
-                <a
-                    href="{{ url_for('home.index') }}"
-                    class="px-4 py-2 rounded-xl font-medium transition-all
-                    {% if request.endpoint == 'home.index' %}
-                        bg-indigo-600 text-white
-                    {% else %}
-                        text-slate-600 hover:bg-slate-100
-                    {% endif %}"
-                >
-                    <i class="fa-solid fa-house mr-2"></i>
-                    Dashboard
-                </a>
-
-                <!-- Inventario -->
-                <a
-                    href="{{ url_for('inventario.index') }}"
-                    class="px-4 py-2 rounded-xl font-medium transition-all
-                    {% if request.endpoint and 'inventario' in request.endpoint %}
-                        bg-indigo-600 text-white
-                    {% else %}
-                        text-slate-600 hover:bg-slate-100
-                    {% endif %}"
-                >
-                    <i class="fa-solid fa-book mr-2"></i>
-                    Inventario
-                </a>
-
-                <!-- Préstamos -->
-                <div class="relative group">
-
-                    <button
-                        type="button"
-                        class="px-4 py-2 rounded-xl font-medium
-                               text-slate-600 hover:bg-slate-100
-                               transition-all flex items-center"
-                    >
-                        <i class="fa-solid fa-hand-holding-hand mr-2"></i>
-                        Préstamos
-
-                        <i
-                            class="fa-solid fa-chevron-down ml-2
-                                   text-xs opacity-50"
-                        ></i>
-                    </button>
-
-                    <div
-                        class="absolute top-full right-0 mt-2 w-60
-                               bg-white rounded-xl shadow-2xl
-                               border border-slate-100
-                               opacity-0 invisible
-                               group-hover:opacity-100
-                               group-hover:visible
-                               transition-all z-50 p-2"
-                    >
-
-                        <a
-                            href="{{ url_for('prestamos.nuevo_prestamo_form') }}"
-                            class="flex items-center px-4 py-2.5 rounded-lg
-                                   hover:bg-slate-50 text-slate-700
-                                   hover:text-indigo-600"
+                    <!-- Logo -->
+                    <div class="flex min-w-0 items-center gap-3 xl:w-auto xl:flex-shrink-0">
+                        <div
+                            class="glow flex h-12 w-12 flex-shrink-0 items-center
+                                   justify-center rounded-2xl bg-indigo-600 text-white"
                         >
-                            <i class="fa-solid fa-plus-circle mr-3"></i>
-                            Nuevo préstamo
-                        </a>
-
-                        <a
-                            href="{{ url_for('prestamos.devolver_form') }}"
-                            class="flex items-center px-4 py-2.5 rounded-lg
-                                   hover:bg-slate-50 text-slate-700
-                                   hover:text-emerald-600"
-                        >
-                            <i class="fa-solid fa-rotate-left mr-3"></i>
-                            Registrar devolución
-                        </a>
-
-                        <a
-                            href="{{ url_for('prestamos.historial') }}"
-                            class="flex items-center px-4 py-2.5 rounded-lg
-                                   hover:bg-slate-50 text-slate-700
-                                   hover:text-blue-600"
-                        >
-                            <i class="fa-solid fa-clock-rotate-left mr-3"></i>
-                            Historial
-                        </a>
-
-                        <a
-                            href="{{ url_for('prestamos.vencidos') }}"
-                            class="flex items-center px-4 py-2.5 rounded-lg
-                                   hover:bg-slate-50 text-slate-700
-                                   hover:text-rose-600"
-                        >
-                            <i class="fa-solid fa-triangle-exclamation mr-3"></i>
-                            Vencidos
-                        </a>
-
-                    </div>
-                </div>
-
-                <!-- Lectores -->
-                <a
-                    href="{{ url_for('usuarios.lista_usuarios') }}"
-                    class="px-4 py-2 rounded-xl font-medium transition-all
-                    {% if request.endpoint and 'usuarios' in request.endpoint %}
-                        bg-indigo-600 text-white
-                    {% else %}
-                        text-slate-600 hover:bg-slate-100
-                    {% endif %}"
-                >
-                    <i class="fa-solid fa-users mr-2"></i>
-                    Lectores
-                </a>
-
-                <!-- Reportes -->
-                <a
-                    href="{{ url_for('reportes.dashboard') }}"
-                    class="px-4 py-2 rounded-xl font-medium transition-all
-                    {% if request.endpoint and 'reportes' in request.endpoint %}
-                        bg-indigo-600 text-white
-                    {% else %}
-                        text-slate-600 hover:bg-slate-100
-                    {% endif %}"
-                >
-                    <i class="fa-solid fa-chart-line mr-2"></i>
-                    Reportes
-                </a>
-
-                <!-- Usuario conectado -->
-                <div class="relative group ml-1">
-
-                    <button
-                        type="button"
-                        class="flex items-center gap-2 rounded-xl
-                               border border-slate-200 bg-white
-                               px-3 py-2 text-left
-                               hover:bg-slate-50 transition-all"
-                    >
-
-                        <span
-                            class="h-9 w-9 rounded-lg bg-indigo-100
-                                   text-indigo-700 flex items-center
-                                   justify-center"
-                        >
-                            <i class="fa-solid fa-user-shield"></i>
-                        </span>
-
-                        <span class="hidden 2xl:block leading-tight">
-
-                            <span class="block text-sm font-bold text-slate-700">
-                                {{ session.get('nombre', 'Usuario') }}
-                            </span>
-
-                            <span
-                                class="block text-[11px] uppercase
-                                       tracking-wide text-slate-400"
-                            >
-                                {{ session.get('rol', 'Sin rol') }}
-                            </span>
-
-                        </span>
-
-                        <i
-                            class="fa-solid fa-chevron-down
-                                   text-xs text-slate-400"
-                        ></i>
-
-                    </button>
-
-                    <!-- Menú de usuario -->
-                    <div
-                        class="absolute top-full right-0 mt-2 w-60
-                               bg-white rounded-xl shadow-2xl
-                               border border-slate-100
-                               opacity-0 invisible
-                               group-hover:opacity-100
-                               group-hover:visible
-                               transition-all z-50 p-2"
-                    >
-
-                        <div class="px-3 py-3 border-b border-slate-100 mb-1">
-
-                            <p class="font-semibold text-slate-700">
-                                {{ session.get('nombre', 'Usuario') }}
-                            </p>
-
-                            <p class="text-sm text-slate-500">
-                                @{{ session.get('usuario', '') }}
-                            </p>
-
-                            <span
-                                class="inline-flex mt-2 px-2.5 py-1
-                                       rounded-full bg-indigo-50
-                                       text-indigo-700 text-xs font-semibold
-                                       uppercase tracking-wide"
-                            >
-                                {{ session.get('rol', 'Sin rol') }}
-                            </span>
-
+                            <i class="fa-solid fa-book-open-reader text-xl"></i>
                         </div>
 
-                        <form
-    method="POST"
-    action="{{ url_for('auth.logout') }}"
-    class="d-inline"
->
-    <button
-        type="submit"
-        class="btn btn-outline-danger"
-    >
-        Cerrar sesión
-    </button>
-</form>
+                        <div class="min-w-0">
+                            <h1 class="truncate text-lg font-extrabold leading-tight text-slate-800">
+                                Biblioteca Pestalozzi
+                            </h1>
 
+                            <p class="mt-0.5 truncate text-xs font-medium text-slate-500">
+                                Panel de Control
+                                {% if fecha_actual %}
+                                    <span class="hidden sm:inline">• {{ fecha_actual }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Buscador -->
+                    <div class="relative min-w-0 flex-1">
+                        <div class="relative">
+                            <input
+                                type="text"
+                                id="buscador-universal"
+                                placeholder="Buscar lectores, libros o préstamos..."
+                                autocomplete="off"
+                                class="w-full rounded-2xl border border-slate-200 bg-slate-50
+                                       py-2.5 pl-11 pr-4 text-sm text-slate-700 outline-none
+                                       transition-all placeholder:text-slate-400
+                                       focus:border-indigo-500 focus:bg-white
+                                       focus:ring-4 focus:ring-indigo-100"
+                            >
+
+                            <i
+                                class="fa-solid fa-magnifying-glass absolute left-4 top-1/2
+                                       -translate-y-1/2 text-slate-400"
+                            ></i>
+                        </div>
+
+                        <div
+                            id="resultados-busqueda"
+                            class="absolute left-0 right-0 top-full z-[70] mt-2 hidden
+                                   max-h-[60vh] overflow-y-auto rounded-2xl border
+                                   border-slate-200 bg-white shadow-2xl"
+                        ></div>
+                    </div>
+
+                    <!-- Perfil -->
+                    <div class="dropdown relative xl:flex-shrink-0">
+                        <button
+                            type="button"
+                            class="flex w-full items-center gap-3 rounded-2xl border
+                                   border-slate-200 bg-white px-3 py-2 text-left
+                                   transition-all hover:border-indigo-200 hover:bg-indigo-50/40
+                                   xl:w-auto"
+                        >
+                            <span
+                                class="flex h-10 w-10 flex-shrink-0 items-center justify-center
+                                       rounded-xl bg-indigo-100 text-indigo-700"
+                            >
+                                <i class="fa-solid fa-user-shield"></i>
+                            </span>
+
+                            <span class="min-w-0 flex-1 leading-tight xl:max-w-[190px]">
+                                <span class="block truncate text-sm font-bold text-slate-800">
+                                    {{ session.get('nombre', 'Usuario') }}
+                                </span>
+
+                                <span
+                                    class="block truncate text-[11px] font-semibold uppercase
+                                           tracking-wide text-slate-400"
+                                >
+                                    {{ session.get('rol', 'Sin rol') }}
+                                </span>
+                            </span>
+
+                            <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                        </button>
+
+                        <!-- Menú de perfil -->
+                        <div
+                            class="dropdown-panel invisible absolute right-0 top-full z-[80]
+                                   mt-2 w-full min-w-[250px] rounded-2xl border
+                                   border-slate-100 bg-white p-2 opacity-0 shadow-2xl
+                                   xl:w-72"
+                        >
+                            <div class="mb-1 rounded-xl bg-slate-50 px-4 py-3">
+                                <p class="truncate font-semibold text-slate-800">
+                                    {{ session.get('nombre', 'Usuario') }}
+                                </p>
+
+                                <p class="mt-0.5 truncate text-sm text-slate-500">
+                                    @{{ session.get('usuario', '') }}
+                                </p>
+
+                                <span
+                                    class="mt-2 inline-flex rounded-full bg-indigo-100 px-2.5 py-1
+                                           text-xs font-bold uppercase tracking-wide text-indigo-700"
+                                >
+                                    {{ session.get('rol', 'Sin rol') }}
+                                </span>
+                            </div>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('auth.logout') }}"
+                            >
+                                <button
+                                    type="submit"
+                                    class="flex w-full items-center gap-3 rounded-xl px-4 py-2.5
+                                           text-left font-medium text-rose-600 transition-all
+                                           hover:bg-rose-50"
+                                >
+                                    <i class="fa-solid fa-right-from-bracket w-5 text-center"></i>
+                                    Cerrar sesión
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
                 </div>
 
-            </div>
+                <!-- Navegación -->
+                <div
+                    class="flex items-center gap-2 overflow-x-auto border-t border-slate-100
+                           pt-3 [scrollbar-width:thin]"
+                >
 
-        </nav>
+                    <!-- Dashboard -->
+                    <a
+                        href="{{ url_for('home.index') }}"
+                        class="nav-link rounded-xl px-4 py-2 text-sm font-semibold transition-all
+                        {% if request.endpoint == 'home.index' %}
+                            bg-indigo-600 text-white shadow-md shadow-indigo-200
+                        {% else %}
+                            text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                        {% endif %}"
+                    >
+                        <i class="fa-solid fa-house mr-2"></i>
+                        Dashboard
+                    </a>
 
-        <!-- Boton admin -->
-            {% if session.get("rol") == "Administrador" %}
-<a href="{{ url_for('auth.cuentas_pendientes') }}"
-   class="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors">
-    <i class="fa-solid fa-user-clock"></i>
-    <span>Cuentas pendientes</span>
-</a>
-{% endif %}
+                    <!-- Inventario -->
+                    <a
+                        href="{{ url_for('inventario.index') }}"
+                        class="nav-link rounded-xl px-4 py-2 text-sm font-semibold transition-all
+                        {% if request.endpoint and 'inventario' in request.endpoint %}
+                            bg-indigo-600 text-white shadow-md shadow-indigo-200
+                        {% else %}
+                            text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                        {% endif %}"
+                    >
+                        <i class="fa-solid fa-book mr-2"></i>
+                        Inventario
+                    </a>
 
-        <!-- Mensajes del sistema -->
-        {% with mensajes = get_flashed_messages(with_categories=true) %}
-            {% if mensajes %}
-
-                <div class="mb-5 space-y-3">
-
-                    {% for categoria, mensaje in mensajes %}
+                    <!-- Préstamos -->
+                    <div class="dropdown relative flex-shrink-0">
+                        <button
+                            type="button"
+                            class="nav-link rounded-xl px-4 py-2 text-sm font-semibold
+                                   text-slate-600 transition-all hover:bg-slate-100
+                                   hover:text-slate-900"
+                        >
+                            <i class="fa-solid fa-hand-holding-hand mr-2"></i>
+                            Préstamos
+                            <i class="fa-solid fa-chevron-down ml-2 text-[10px] opacity-50"></i>
+                        </button>
 
                         <div
-                            class="glass rounded-xl border-l-4
-                                   px-4 py-3 shadow flex items-center gap-3
+                            class="dropdown-panel invisible absolute left-0 top-full z-[80]
+                                   mt-2 w-64 rounded-2xl border border-slate-100
+                                   bg-white p-2 opacity-0 shadow-2xl"
+                        >
+                            <a
+                                href="{{ url_for('prestamos.nuevo_prestamo_form') }}"
+                                class="flex items-center gap-3 rounded-xl px-4 py-2.5
+                                       text-sm font-medium text-slate-700 transition-all
+                                       hover:bg-indigo-50 hover:text-indigo-700"
+                            >
+                                <i class="fa-solid fa-plus-circle w-5 text-center"></i>
+                                Nuevo préstamo
+                            </a>
+
+                            <a
+                                href="{{ url_for('prestamos.devolver_form') }}"
+                                class="flex items-center gap-3 rounded-xl px-4 py-2.5
+                                       text-sm font-medium text-slate-700 transition-all
+                                       hover:bg-emerald-50 hover:text-emerald-700"
+                            >
+                                <i class="fa-solid fa-rotate-left w-5 text-center"></i>
+                                Registrar devolución
+                            </a>
+
+                            <a
+                                href="{{ url_for('prestamos.historial') }}"
+                                class="flex items-center gap-3 rounded-xl px-4 py-2.5
+                                       text-sm font-medium text-slate-700 transition-all
+                                       hover:bg-blue-50 hover:text-blue-700"
+                            >
+                                <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+                                Historial
+                            </a>
+
+                            <a
+                                href="{{ url_for('prestamos.vencidos') }}"
+                                class="flex items-center gap-3 rounded-xl px-4 py-2.5
+                                       text-sm font-medium text-slate-700 transition-all
+                                       hover:bg-rose-50 hover:text-rose-700"
+                            >
+                                <i class="fa-solid fa-triangle-exclamation w-5 text-center"></i>
+                                Vencidos
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Lectores -->
+                    <a
+                        href="{{ url_for('usuarios.lista_usuarios') }}"
+                        class="nav-link rounded-xl px-4 py-2 text-sm font-semibold transition-all
+                        {% if request.endpoint and 'usuarios' in request.endpoint %}
+                            bg-indigo-600 text-white shadow-md shadow-indigo-200
+                        {% else %}
+                            text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                        {% endif %}"
+                    >
+                        <i class="fa-solid fa-users mr-2"></i>
+                        Lectores
+                    </a>
+
+                    <!-- Reportes -->
+                    <a
+                        href="{{ url_for('reportes.dashboard') }}"
+                        class="nav-link rounded-xl px-4 py-2 text-sm font-semibold transition-all
+                        {% if request.endpoint and 'reportes' in request.endpoint %}
+                            bg-indigo-600 text-white shadow-md shadow-indigo-200
+                        {% else %}
+                            text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                        {% endif %}"
+                    >
+                        <i class="fa-solid fa-chart-line mr-2"></i>
+                        Reportes
+                    </a>
+
+                    <!-- Cuentas pendientes -->
+                    {% if session.get("rol") == "Administrador" %}
+                        <a
+                            href="{{ url_for('auth.cuentas_pendientes') }}"
+                            class="nav-link rounded-xl px-4 py-2 text-sm font-semibold transition-all
+                            {% if request.endpoint == 'auth.cuentas_pendientes' %}
+                                bg-indigo-600 text-white shadow-md shadow-indigo-200
+                            {% else %}
+                                text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                            {% endif %}"
+                        >
+                            <i class="fa-solid fa-user-clock mr-2"></i>
+                            Cuentas pendientes
+                        </a>
+                    {% endif %}
+
+                </div>
+            </div>
+        </nav>
+
+        <!-- =====================================================
+             MENSAJES DEL SISTEMA
+        ====================================================== -->
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+                <div class="mb-5 space-y-3">
+                    {% for categoria, mensaje in mensajes %}
+                        <div
+                            class="glass flex items-center gap-3 rounded-2xl border-l-4
+                                   px-4 py-3 shadow-lg
                             {% if categoria == 'danger' %}
                                 border-rose-500 text-rose-700
                             {% elif categoria == 'warning' %}
@@ -367,7 +391,6 @@
                                 border-blue-500 text-blue-700
                             {% endif %}"
                         >
-
                             {% if categoria == 'danger' %}
                                 <i class="fa-solid fa-circle-exclamation"></i>
                             {% elif categoria == 'warning' %}
@@ -378,18 +401,16 @@
                                 <i class="fa-solid fa-circle-info"></i>
                             {% endif %}
 
-                            <span>{{ mensaje }}</span>
-
+                            <span class="font-medium">{{ mensaje }}</span>
                         </div>
-
                     {% endfor %}
-
                 </div>
-
             {% endif %}
         {% endwith %}
 
-        <!-- Contenido -->
+        <!-- =====================================================
+             CONTENIDO DE CADA PÁGINA
+        ====================================================== -->
         <main>
             {% block content %}{% endblock %}
         </main>

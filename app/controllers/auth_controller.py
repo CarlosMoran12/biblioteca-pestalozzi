@@ -25,7 +25,7 @@ def solo_administrador(funcion):
 
         if session.get("rol") != "Administrador":
             flash("No tienes permisos para acceder a esta sección.", "danger")
-            return redirect(url_for("reportes.dashboard"))
+            return redirect(url_for("home.index"))
 
         return funcion(*args, **kwargs)
 
@@ -35,7 +35,7 @@ def solo_administrador(funcion):
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if session.get("usuario_id"):
-        return redirect(url_for("reportes.dashboard"))
+        return redirect(url_for("home.index"))
 
     if request.method == "POST":
         usuario = request.form.get("usuario", "").strip()
@@ -69,7 +69,7 @@ def login():
         session["rol"] = cuenta["rol"]
 
         flash(f"Bienvenido, {cuenta['nombre']}.", "success")
-        return redirect(url_for("reportes.dashboard"))
+        return redirect(url_for("home.index"))
 
     return render_template("login.html")
 
@@ -77,7 +77,7 @@ def login():
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if session.get("usuario_id"):
-        return redirect(url_for("reportes.dashboard"))
+        return redirect(url_for("home.index"))
 
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
