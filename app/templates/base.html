@@ -337,6 +337,15 @@
 
         </nav>
 
+        <!-- Boton admin -->
+            {% if session.get("rol") == "Administrador" %}
+<a href="{{ url_for('auth.cuentas_pendientes') }}"
+   class="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors">
+    <i class="fa-solid fa-user-clock"></i>
+    <span>Cuentas pendientes</span>
+</a>
+{% endif %}
+
         <!-- Mensajes del sistema -->
         {% with mensajes = get_flashed_messages(with_categories=true) %}
             {% if mensajes %}

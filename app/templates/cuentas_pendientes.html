@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Cuentas pendientes - Biblioteca Pestalozzi{% endblock %}
+
+{% block content %}
+<div class="glass rounded-2xl p-6 shadow-xl">
+    <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                <span class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <i class="fa-solid fa-user-clock"></i>
+                </span>
+                Cuentas pendientes
+            </h2>
+            <p class="text-slate-500 mt-2">
+                Revisa las solicitudes antes de permitir el acceso al sistema.
+            </p>
+        </div>
+
+        <div class="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-semibold">
+            {{ cuentas|length }} pendiente{% if cuentas|length != 1 %}s{% endif %}
+        </div>
+    </div>
+
+    {% if cuentas %}
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[900px]">
+            <thead>
+                <tr class="border-b border-slate-200 text-left">
+                    <th class="px-4 py-3 text-xs uppercase tracking-wide text-slate-500">Nombre</th>
+                    <th class="px-4 py-3 text-xs uppercase tracking-wide text-slate-500">Usuario</th>
+                    <th class="px-4 py-3 text-xs uppercase tracking-wide text-slate-500">Fecha</th>
+                    <th class="px-4 py-3 text-xs uppercase tracking-wide text-slate-500">Rol</th>
+                    <th class="px-4 py-3 text-xs uppercase tracking-wide text-slate-500 text-right">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-100">
+                {% for cuenta in cuentas %}
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-4 py-4">
+                        <p class="font-semibold text-slate-800">{{ cuenta.nombre }}</p>
+                        <p class="text-xs text-amber-600 font-semibold">Pendiente de aprobación</p>
+                    </td>
+
+                    <td class="px-4 py-4 text-slate-600">@{{ cuenta.usuario }}</td>
+
+                    <td class="px-4 py-4 text-slate-600">
+                        {% if cuenta.fecha_creacion %}
+                            {{ cuenta.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}
+                        {% else %}
+                            Sin fecha
+                        {% endif %}
+                    </td>
+
+                    <td class="px-4 py-4">
+                        <form
+                            id="aprobar-{{ cuenta.id }}"
+                            method="POST"
+                            action="{{ url_for('auth.aprobar_cuenta_pendiente', cuenta_id=cuenta.id) }}"
+                        >
+                            <select
+                                name="rol"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"
+                            >
+                                <option value="Consulta">Consulta</option>
+                                <option value="Bibliotecario">Bibliotecario</option>
+                                <option value="Administrador">Administrador</option>
+                            </select>
+                        </form>
+                    </td>
+
+                    <td class="px-4 py-4">
+                        <div class="flex justify-end gap-2">
+                            <button
+                                type="submit"
+                                form="aprobar-{{ cuenta.id }}"
+                                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                            >
+                                <i class="fa-solid fa-check mr-1"></i>
+                                Aprobar
+                            </button>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('auth.rechazar_cuenta_pendiente', cuenta_id=cuenta.id) }}"
+                                onsubmit="return confirm('¿Seguro que deseas rechazar y eliminar esta solicitud?');"
+                            >
+                                <button
+                                    type="submit"
+                                    class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-semibold"
+                                >
+                                    <i class="fa-solid fa-xmark mr-1"></i>
+                                    Rechazar
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center">
+        <div class="w-20 h-20 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mt-5">No hay cuentas pendientes</h3>
+        <p class="text-slate-500 mt-2">Todas las solicitudes ya fueron revisadas.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
