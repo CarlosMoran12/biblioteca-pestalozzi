@@ -1,4 +1,7 @@
-from flask import Flask
+
+
+
+from flask import Flask, redirect, request, session, url_for
 from config import Config
 from psycopg2 import pool
 from werkzeug.security import generate_password_hash
@@ -17,6 +20,67 @@ def create_app(config_class=Config):
 
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+    # =========================================================
+    # SEGURIDAD GLOBAL DE LA APLICACIÓN
+    # =========================================================
+    @app.before_request
+    def proteger_rutas_privadas():
+        """
+        Obliga a iniciar sesión antes de acceder a cualquier
+        sección privada de la biblioteca.
+        """
+
+        rutas_publicas = {
+            "auth.login",
+            "auth.register",
+            "static",
+        }
+
+        # Flask puede dejar request.endpoint en None para una URL inexistente.
+        if request.endpoint is None:
+            return None
+
+        # Permitir login, registro y archivos estáticos.
+        if request.endpoint in rutas_publicas:
+            return None
+
+        # Si no hay una sesión completa y válida, regresar al login.
+        sesion_completa = all(
+            (
+                session.get("usuario_id"),
+                session.get("nombre"),
+                session.get("usuario"),
+                session.get("rol"),
+            )
+        )
+
+        roles_validos = {
+            "Administrador",
+            "Bibliotecario",
+            "Consulta",
+        }
+
+        if not sesion_completa or session.get("rol") not in roles_validos:
+            session.clear()
+            return redirect(url_for("auth.login"))
+
+        return None
+
+    @app.after_request
+    def desactivar_cache_paginas_privadas(response):
+        """
+        Evita que el navegador conserve el dashboard después
+        de cerrar sesión y volver con la flecha Atrás.
+        """
+
+        response.headers["Cache-Control"] = (
+            "no-store, no-cache, must-revalidate, max-age=0, private"
+        )
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+
+        return response
 
     # =========================================================
     # 1. INICIALIZAR EL POOL DE CONEXIONES
