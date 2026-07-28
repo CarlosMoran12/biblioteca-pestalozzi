@@ -1,7 +1,4 @@
-
-
-
-from flask import Flask, redirect, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, session, url_for
 from config import Config
 from psycopg2 import pool
 from werkzeug.security import generate_password_hash
@@ -22,14 +19,27 @@ def create_app(config_class=Config):
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
     # =========================================================
-    # SEGURIDAD GLOBAL DE LA APLICACIÓN
+    # SEGURIDAD GLOBAL Y CONTROL DE ROLES
     # =========================================================
     @app.before_request
-    def proteger_rutas_privadas():
+    def proteger_rutas_y_validar_roles():
         """
-        Obliga a iniciar sesión antes de acceder a cualquier
-        sección privada de la biblioteca.
+        Protege toda la aplicación y aplica permisos por rol.
+
+        Administrador:
+            Acceso completo.
+
+        Bibliotecario:
+            Inventario, préstamos, lectores y reportes.
+            No puede administrar cuentas pendientes.
+
+        Consulta:
+            Dashboard, consulta de inventario y reportes.
+            No puede modificar inventario, gestionar préstamos
+            ni administrar lectores.
         """
+
+        endpoint = request.endpoint
 
         rutas_publicas = {
             "auth.login",
@@ -37,15 +47,9 @@ def create_app(config_class=Config):
             "static",
         }
 
-        # Flask puede dejar request.endpoint en None para una URL inexistente.
-        if request.endpoint is None:
+        if endpoint is None or endpoint in rutas_publicas:
             return None
 
-        # Permitir login, registro y archivos estáticos.
-        if request.endpoint in rutas_publicas:
-            return None
-
-        # Si no hay una sesión completa y válida, regresar al login.
         sesion_completa = all(
             (
                 session.get("usuario_id"),
@@ -61,17 +65,62 @@ def create_app(config_class=Config):
             "Consulta",
         }
 
-        if not sesion_completa or session.get("rol") not in roles_validos:
+        rol_actual = session.get("rol")
+
+        if not sesion_completa or rol_actual not in roles_validos:
             session.clear()
             return redirect(url_for("auth.login"))
 
+        # Cuentas pendientes: únicamente Administrador.
+        rutas_solo_administrador = {
+            "auth.cuentas_pendientes",
+            "auth.aprobar_cuenta_pendiente",
+            "auth.rechazar_cuenta_pendiente",
+        }
+
+        if endpoint in rutas_solo_administrador:
+            if rol_actual != "Administrador":
+                abort(403)
+            return None
+
+        # Módulos completos para Administrador y Bibliotecario.
+        modulos_operativos = (
+            "prestamos.",
+            "usuarios.",
+        )
+
+        if endpoint.startswith(modulos_operativos):
+            if rol_actual not in {"Administrador", "Bibliotecario"}:
+                abort(403)
+            return None
+
+        # Inventario visible para Consulta, pero sin acciones de escritura.
+        acciones_inventario_restringidas = {
+            "inventario.save_book",
+            "inventario.delete_book",
+            "inventario.add_categoria",
+            "inventario.delete_categoria",
+        }
+
+        if endpoint in acciones_inventario_restringidas:
+            if rol_actual not in {"Administrador", "Bibliotecario"}:
+                abort(403)
+            return None
+
         return None
+
+    @app.errorhandler(403)
+    def acceso_denegado(error):
+        """
+        Página personalizada para accesos sin autorización.
+        """
+        return render_template("403.html"), 403
 
     @app.after_request
     def desactivar_cache_paginas_privadas(response):
         """
-        Evita que el navegador conserve el dashboard después
-        de cerrar sesión y volver con la flecha Atrás.
+        Evita que el navegador conserve páginas privadas
+        después de cerrar sesión.
         """
 
         response.headers["Cache-Control"] = (

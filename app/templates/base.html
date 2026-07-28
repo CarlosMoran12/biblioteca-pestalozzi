@@ -1,8 +1,3 @@
-
-
-
-
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -187,6 +182,7 @@
                         Inventario
                     </a>
 
+                    {% if session.get("rol") in ["Administrador", "Bibliotecario"] %}
                     <div class="dropdown relative flex-shrink-0">
                         <button
                             type="button"
@@ -233,6 +229,7 @@
                         <i class="fa-solid fa-users mr-2"></i>
                         Lectores
                     </a>
+                    {% endif %}
 
                     <a
                         href="{{ url_for('reportes.dashboard') }}"

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso denegado - Biblioteca Pestalozzi{% endblock %}
+
+{% block content %}
+<section class="flex min-h-[62vh] items-center justify-center py-8">
+    <div class="glass w-full max-w-2xl rounded-3xl p-7 text-center shadow-2xl md:p-12">
+        <div
+            class="mx-auto mb-6 flex h-24 w-24 items-center justify-center
+                   rounded-full bg-rose-100 text-rose-600"
+        >
+            <i class="fa-solid fa-shield-halved text-4xl"></i>
+        </div>
+
+        <p class="mb-2 text-sm font-extrabold uppercase tracking-[0.22em] text-rose-500">
+            Error 403
+        </p>
+
+        <h2 class="text-3xl font-extrabold text-slate-800 md:text-4xl">
+            No tienes permisos para acceder a esta sección
+        </h2>
+
+        <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-500">
+            Tu sesión está activa, pero el rol
+            <strong class="text-slate-700">
+                {{ session.get("rol", "Sin rol") }}
+            </strong>
+            no tiene autorización para utilizar esta función.
+        </p>
+
+        <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <a
+                href="{{ url_for('home.index') }}"
+                class="inline-flex items-center justify-center rounded-2xl
+                       bg-indigo-600 px-6 py-3 font-bold text-white
+                       shadow-lg shadow-indigo-200 transition-all
+                       hover:-translate-y-0.5 hover:bg-indigo-700"
+            >
+                <i class="fa-solid fa-house mr-2"></i>
+                Volver al Dashboard
+            </a>
+
+            <button
+                type="button"
+                onclick="history.back()"
+                class="inline-flex items-center justify-center rounded-2xl
+                       border border-slate-200 bg-white px-6 py-3
+                       font-bold text-slate-700 transition-all
+                       hover:bg-slate-50"
+            >
+                <i class="fa-solid fa-arrow-left mr-2"></i>
+                Regresar
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}
