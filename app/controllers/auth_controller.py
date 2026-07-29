@@ -161,7 +161,7 @@ def aprobar_cuenta_pendiente(cuenta_id):
         return redirect(url_for("auth.cuentas_pendientes"))
 
     rol = request.form.get("rol", "Consulta").strip()
-    roles_permitidos = {"Administrador", "Bibliotecario", "Consulta"}
+    roles_permitidos = {"Administrador", "Consulta"}
 
     if rol not in roles_permitidos:
         flash("El rol seleccionado no es válido.", "danger")

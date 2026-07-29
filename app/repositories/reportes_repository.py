@@ -242,7 +242,7 @@ class ReportesRepository:
 
         return {
             'saludo': saludo,
-            'nombre': nombre_usuario or "Bibliotecario",
+            'nombre': nombre_usuario or "Consulta",
             'prestamos_hoy': prestamos_hoy,
             'devoluciones_hoy': devoluciones_hoy,
             'vencidos': vencidos,

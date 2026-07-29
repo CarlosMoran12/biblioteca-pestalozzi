@@ -1,3 +1,6 @@
+
+
+
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from config import Config
 from psycopg2 import pool
@@ -21,26 +24,33 @@ def create_app(config_class=Config):
     # =========================================================
     # SEGURIDAD GLOBAL Y CONTROL DE ROLES
     # =========================================================
+
     @app.before_request
     def proteger_rutas_y_validar_roles():
         """
-        Protege toda la aplicación y aplica permisos por rol.
+        Permisos del sistema:
 
         Administrador:
-            Acceso completo.
-
-        Bibliotecario:
-            Inventario, préstamos, lectores y reportes.
-            No puede administrar cuentas pendientes.
+            Acceso completo a todos los módulos y acciones.
 
         Consulta:
-            Dashboard, consulta de inventario y reportes.
-            No puede modificar inventario, gestionar préstamos
-            ni administrar lectores.
+            Dashboard.
+            Buscar libros.
+            Ver inventario.
+            Registrar préstamos.
+
+            No puede:
+            - Registrar, editar o eliminar libros.
+            - Crear o eliminar categorías.
+            - Administrar usuarios.
+            - Ver reportes.
+            - Registrar devoluciones.
+            - Administrar cuentas pendientes.
         """
 
         endpoint = request.endpoint
 
+        # Rutas que no requieren iniciar sesión.
         rutas_publicas = {
             "auth.login",
             "auth.register",
@@ -50,6 +60,7 @@ def create_app(config_class=Config):
         if endpoint is None or endpoint in rutas_publicas:
             return None
 
+        # Validar que la sesión tenga todos los datos requeridos.
         sesion_completa = all(
             (
                 session.get("usuario_id"),
@@ -61,7 +72,6 @@ def create_app(config_class=Config):
 
         roles_validos = {
             "Administrador",
-            "Bibliotecario",
             "Consulta",
         }
 
@@ -71,43 +81,37 @@ def create_app(config_class=Config):
             session.clear()
             return redirect(url_for("auth.login"))
 
-        # Cuentas pendientes: únicamente Administrador.
-        rutas_solo_administrador = {
-            "auth.cuentas_pendientes",
-            "auth.aprobar_cuenta_pendiente",
-            "auth.rechazar_cuenta_pendiente",
+        # El Administrador tiene acceso completo.
+        if rol_actual == "Administrador":
+            return None
+
+        # =====================================================
+        # PERMISOS PARA EL ROL CONSULTA
+        # =====================================================
+
+        rutas_permitidas_consulta = {
+            # Sesión
+            "auth.logout",
+
+            # Dashboard y búsqueda global
+            "home.index",
+            "home.buscar_global",
+
+            # Visualización y búsqueda de inventario
+            "inventario.index",
+            "inventario.expediente_libro",
+
+            # Registrar préstamos
+            "prestamos.nuevo_prestamo_form",
+            "prestamos.buscar_libro_ajax",
+            "prestamos.registrar_prestamo",
         }
 
-        if endpoint in rutas_solo_administrador:
-            if rol_actual != "Administrador":
-                abort(403)
+        if endpoint in rutas_permitidas_consulta:
             return None
 
-        # Módulos completos para Administrador y Bibliotecario.
-        modulos_operativos = (
-            "prestamos.",
-            "usuarios.",
-        )
-
-        if endpoint.startswith(modulos_operativos):
-            if rol_actual not in {"Administrador", "Bibliotecario"}:
-                abort(403)
-            return None
-
-        # Inventario visible para Consulta, pero sin acciones de escritura.
-        acciones_inventario_restringidas = {
-            "inventario.save_book",
-            "inventario.delete_book",
-            "inventario.add_categoria",
-            "inventario.delete_categoria",
-        }
-
-        if endpoint in acciones_inventario_restringidas:
-            if rol_actual not in {"Administrador", "Bibliotecario"}:
-                abort(403)
-            return None
-
-        return None
+        # Cualquier otra ruta queda bloqueada para Consulta.
+        abort(403)
 
     @app.errorhandler(403)
     def acceso_denegado(error):
@@ -335,7 +339,6 @@ def create_app(config_class=Config):
                         CHECK (
                             rol IN (
                                 'Administrador',
-                                'Bibliotecario',
                                 'Consulta'
                             )
                         ),
@@ -440,7 +443,6 @@ def create_app(config_class=Config):
         type=click.Choice(
             [
                 "Administrador",
-                "Bibliotecario",
                 "Consulta",
             ],
             case_sensitive=False,
@@ -463,7 +465,6 @@ def create_app(config_class=Config):
 
         roles_validos = {
             "administrador": "Administrador",
-            "bibliotecario": "Bibliotecario",
             "consulta": "Consulta",
         }
 
