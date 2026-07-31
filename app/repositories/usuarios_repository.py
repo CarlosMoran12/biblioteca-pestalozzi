@@ -1,3 +1,5 @@
+import re
+
 from app.db import get_db
 from psycopg2.extras import RealDictCursor
 
@@ -5,10 +7,48 @@ from psycopg2.extras import RealDictCursor
 class UsuariosRepository:
 
     @staticmethod
+    def normalizar_documento(documento):
+        """Quita espacios y guiones para comparar NIE/DUI sin depender del formato."""
+        return re.sub(r"[\s-]+", "", str(documento or "")).upper()
+
+    @staticmethod
+    def normalizar_dui(documento):
+        limpio = UsuariosRepository.normalizar_documento(documento)
+        if re.fullmatch(r"\d{9}", limpio):
+            return f"{limpio[:8]}-{limpio[8]}"
+        return str(documento or "").strip()
+
+    @staticmethod
+    def validar_documento_para_tipo(documento, tipo_usuario):
+        documento_texto = str(documento or "").strip()
+
+        if tipo_usuario == "Profesor":
+            limpio = UsuariosRepository.normalizar_documento(documento_texto)
+            if not limpio:
+                return False, "", "El DUI del profesor es obligatorio."
+            if not re.fullmatch(r"\d{9}", limpio):
+                return False, "", "El DUI del profesor debe tener 9 digitos con o sin guion."
+            return True, f"{limpio[:8]}-{limpio[8]}", None
+
+        if tipo_usuario == "Alumno":
+            limpio = UsuariosRepository.normalizar_documento(documento_texto)
+            if not limpio:
+                return False, "", "El NIE del alumno es obligatorio."
+            if not re.fullmatch(r"[A-Z0-9]{4,20}", limpio):
+                return False, "", "El formato del NIE no es valido."
+            return True, limpio, None
+
+        return True, documento_texto, None
+
+    @staticmethod
     def buscar_por_documento(documento):
         """Busca un usuario activo por NIE o DUI."""
         db = get_db()
         if not db:
+            return None
+
+        documento_normalizado = UsuariosRepository.normalizar_documento(documento)
+        if not documento_normalizado:
             return None
 
         cur = db.cursor(cursor_factory=RealDictCursor)
@@ -20,11 +60,11 @@ class UsuariosRepository:
                 apellido,
                 tipo_usuario,
                 grado,
-                seccion,
-                estado
+                seccion
             FROM usuarios
-            WHERE documento_identidad = %s
-        """, (documento,))
+            WHERE REPLACE(REPLACE(UPPER(documento_identidad), '-', ''), ' ', '') = %s
+            LIMIT 1
+        """, (documento_normalizado,))
 
         usuario = cur.fetchone()
         cur.close()

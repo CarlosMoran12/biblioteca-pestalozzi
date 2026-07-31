@@ -4,10 +4,33 @@ from app.repositories.usuarios_repository import UsuariosRepository
 from app.repositories.historial_repository import HistorialRepository
 from app.db import get_db
 from psycopg2.extras import RealDictCursor
-from datetime import datetime
-import re
+from datetime import date, datetime
 
 prestamos_bp = Blueprint('prestamos', __name__)
+
+
+def _parse_fecha_limite(fecha_raw):
+    if not fecha_raw:
+        return None, None
+
+    if not isinstance(fecha_raw, str):
+        return None, "La fecha de devolucion no tiene un formato valido."
+
+    fecha_texto = fecha_raw.strip()
+    for formato in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(fecha_texto, formato).date(), None
+        except ValueError:
+            continue
+
+    return None, "La fecha de devolucion debe tener formato AAAA-MM-DD."
+
+
+def _fecha_predeterminada(tipo_prestamo):
+    fecha_limite = PrestamosRepository.calcular_fecha_limite(tipo_prestamo)
+    if hasattr(fecha_limite, "date"):
+        return fecha_limite.date()
+    return fecha_limite
 
 # --- RUTAS DE REGISTRO ---
 
@@ -51,44 +74,62 @@ def registrar_prestamo():
         # 2. Validación básica
         if not tipo_prestamo or not beneficiario or not codigos_libros:
             return jsonify({'success': False, 'mensaje': 'Datos incompletos'}), 400
-        
-        # 3. VALIDACIÓN DE DOCUMENTO SEGÚN TIPO DE PRÉSTAMO
-        if tipo_prestamo == 'Alumno':
-            # Alumno debe usar NIE (sin guión, formato alfanumérico)
-            if '-' in beneficiario:
-                return jsonify({
-                    'success': False, 
-                    'mensaje': 'Para préstamos de Alumno debe ingresar el NIE (sin guión). El DUI no es válido para alumnos.'
-                }), 400
-                
-        elif tipo_prestamo == 'Profesor':
-            # Profesor debe usar DUI (formato: 00000000-0)
-            if not re.match(r'^\d{8}-\d{1}$', beneficiario):
-                return jsonify({
-                    'success': False, 
-                    'mensaje': 'Para préstamos de Profesor debe ingresar el DUI con formato 00000000-0'
-                }), 400
-        
-        # 4. Validación de usuario registrado (solo para Alumno y Profesor)
+
+        if tipo_prestamo not in PrestamosRepository.LIMITES:
+            return jsonify({'success': False, 'mensaje': 'Tipo de prestamo invalido'}), 400
+
+        if not isinstance(codigos_libros, list):
+            return jsonify({'success': False, 'mensaje': 'La lista de libros no es valida'}), 400
+
+        documento_validado = beneficiario
         if tipo_prestamo in ['Alumno', 'Profesor']:
-            usuario = UsuariosRepository.buscar_por_documento(beneficiario)
+            valido, documento_validado, mensaje = UsuariosRepository.validar_documento_para_tipo(
+                beneficiario,
+                tipo_prestamo
+            )
+            if not valido:
+                return jsonify({'success': False, 'mensaje': mensaje}), 400
+        
+        # 3. Validación de usuario registrado (solo para Alumno y Profesor)
+        if tipo_prestamo in ['Alumno', 'Profesor']:
+            usuario = UsuariosRepository.buscar_por_documento(documento_validado)
             if not usuario:
                 return jsonify({
                     'success': False, 
-                    'mensaje': f'El {tipo_prestamo} con documento "{beneficiario}" no está registrado en el sistema.'
+                    'mensaje': f'{tipo_prestamo} no registrado.'
                 }), 404
             
             # VALIDAR QUE EL TIPO DE USUARIO COINCIDA CON EL TIPO DE PRÉSTAMO
             if usuario.get('tipo_usuario') != tipo_prestamo:
+                tipo_real = str(usuario.get('tipo_usuario') or 'usuario').lower()
+                tipo_esperado = tipo_prestamo.lower()
                 return jsonify({
                     'success': False, 
-                    'mensaje': f'El documento "{beneficiario}" pertenece a un {usuario["tipo_usuario"]}, no a un {tipo_prestamo}. Seleccione el tipo correcto.'
-                }), 400
+                    'mensaje': f'El documento corresponde a un {tipo_real}, no a un {tipo_esperado}.'
+                }), 409
+
+            beneficiario = usuario['documento_identidad']
         
         # 5. Lógica de fecha límite
-        fecha_limite = data.get("fecha_limite")
+        fecha_limite, error_fecha = _parse_fecha_limite(data.get("fecha_limite"))
+        if error_fecha:
+            return jsonify({'success': False, 'mensaje': error_fecha}), 400
+
         if not fecha_limite:
-            fecha_limite = PrestamosRepository.calcular_fecha_limite(tipo_prestamo)
+            fecha_limite = _fecha_predeterminada(tipo_prestamo)
+
+        hoy = date.today()
+        if fecha_limite < hoy:
+            return jsonify({
+                'success': False,
+                'mensaje': 'La fecha de devolucion no puede ser anterior a la fecha actual.'
+            }), 400
+
+        if tipo_prestamo == 'Aula' and fecha_limite != hoy:
+            return jsonify({
+                'success': False,
+                'mensaje': 'Los prestamos de Aula deben devolverse el mismo dia.'
+            }), 400
             
         # 6. Inserción en base de datos
         exito, mensaje = PrestamosRepository.insert_prestamo_masivo(
@@ -102,7 +143,11 @@ def registrar_prestamo():
         return jsonify({'success': exito, 'mensaje': mensaje}), (200 if exito else 400)
             
     except Exception as e:
-        return jsonify({'success': False, 'mensaje': f'Error: {str(e)}'}), 500
+        print(f"Error al registrar prestamo: {e}")
+        return jsonify({
+            'success': False,
+            'mensaje': 'Error interno al registrar el prestamo. Intentelo nuevamente.'
+        }), 500
 
 # --- RUTAS DE DEVOLUCIÓN ---
 

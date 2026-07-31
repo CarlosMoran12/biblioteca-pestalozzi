@@ -177,6 +177,7 @@
                                         <input type="date" id="input-fecha-limite"
                                             class="w-full pl-10 pr-4 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-slate-800 font-mono font-semibold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
                                     </div>
+                                    <p id="mensaje-fecha" class="hidden mt-2 text-sm font-semibold"></p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 mt-2 sm:mt-0">
@@ -247,21 +248,73 @@
         const limites = { 'Alumno': 3, 'Profesor': 10, 'Aula': 40 };
         const diasDevolucion = { 'Alumno': 25, 'Profesor': 35, 'Aula': 0 }; // 0 días para Aula (es hoy)
         const labelsBeneficiario = {
-            'Alumno': { label: 'NIE del Alumno', placeholder: 'Ej: 12345678-9', help: 'El alumno debe estar registrado previamente' },
-            'Profesor': { label: 'DUI del Profesor', placeholder: 'Ej: 01234567-8', help: 'El profesor debe estar registrado previamente' },
+            'Alumno': { label: 'NIE del Alumno', placeholder: 'Ej: 065941203 o 10687848', help: 'El alumno debe estar registrado previamente' },
+            'Profesor': { label: 'DUI del Profesor', placeholder: 'Ej: 01234567-8 o 012345678', help: 'El profesor debe estar registrado previamente' },
             'Aula': { label: 'Número de Aula / Sección', placeholder: 'Ej: Primer Año Técnico Sección B', help: 'Texto libre - no requiere registro' }
         };
 
         // --- UTILIDADES DE FECHA ---
-        function formatearFechaDDMMAAAA(fechaISO) {
-            if (!fechaISO) return '';
-            const [year, month, day] = fechaISO.split('-');
-            return `${day}/${month}/${year}`;
+        function fechaLocalISO(fecha = new Date()) {
+            const year = fecha.getFullYear();
+            const month = String(fecha.getMonth() + 1).padStart(2, '0');
+            const day = String(fecha.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function configurarRestriccionesFecha() {
+            const inputFecha = document.getElementById('input-fecha-limite');
+            const hoy = fechaLocalISO();
+            inputFecha.min = hoy;
+            if (tipoPrestamo === 'Aula') {
+                inputFecha.max = hoy;
+            } else {
+                inputFecha.removeAttribute('max');
+            }
+        }
+
+        function esFechaISOValida(fechaISO) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaISO || '')) return false;
+            const [year, month, day] = fechaISO.split('-').map(Number);
+            const fecha = new Date(year, month - 1, day);
+            return fecha.getFullYear() === year && fecha.getMonth() === month - 1 && fecha.getDate() === day;
+        }
+
+        function validarFechaSeleccionada(fechaISO) {
+            if (!esFechaISOValida(fechaISO)) {
+                return { ok: false, mensaje: 'Selecciona una fecha valida.' };
+            }
+
+            const hoy = fechaLocalISO();
+            if (fechaISO < hoy) {
+                return { ok: false, mensaje: 'La fecha de devolucion no puede ser anterior a hoy.' };
+            }
+
+            if (tipoPrestamo === 'Aula' && fechaISO !== hoy) {
+                return { ok: false, mensaje: 'Los prestamos de Aula deben devolverse hoy.' };
+            }
+
+            return { ok: true, mensaje: '' };
+        }
+
+        function mostrarMensajeFecha(mensaje) {
+            const mensajeFecha = document.getElementById('mensaje-fecha');
+            if (!mensajeFecha) return;
+
+            if (!mensaje) {
+                mensajeFecha.textContent = '';
+                mensajeFecha.classList.add('hidden');
+                return;
+            }
+
+            mensajeFecha.textContent = mensaje;
+            mensajeFecha.className = 'mt-2 text-sm font-semibold text-rose-600';
+            mensajeFecha.classList.remove('hidden');
         }
 
         function formatearFechaLarga(fechaISO) {
             const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-            const fechaObj = new Date(fechaISO + 'T00:00:00');
+            const [year, month, day] = fechaISO.split('-').map(Number);
+            const fechaObj = new Date(year, month - 1, day);
             return `${String(fechaObj.getDate()).padStart(2, '0')} de ${meses[fechaObj.getMonth()]} de ${fechaObj.getFullYear()}`;
         }
 
@@ -278,6 +331,10 @@
             const modoVer = document.getElementById('fecha-modo-ver');
 
             contenedor.classList.remove('hidden');
+            modoVer.classList.remove('hidden');
+            configurarRestriccionesFecha();
+            document.getElementById('input-fecha-limite').value = fechaISO;
+            mostrarMensajeFecha('');
             // Asegurar que el modo edición esté oculto al cambiar de tipo
             document.getElementById('fecha-modo-editar').classList.add('hidden');
 
@@ -294,6 +351,7 @@
                                 <p class="text-lg font-bold text-slate-800 mt-1 leading-snug">
                                     Debe devolverse <span class="text-amber-600 font-black">HOY</span> antes de las <span class="text-amber-600 font-black">6:00 PM</span>
                                 </p>
+                                <p class="text-sm text-slate-600 mt-1 font-medium">${formatearFechaLarga(fechaISO)}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
@@ -340,6 +398,8 @@
             document.getElementById('btn-cambiar-fecha').addEventListener('click', () => {
                 document.getElementById('fecha-modo-ver').classList.add('hidden');
                 document.getElementById('fecha-modo-editar').classList.remove('hidden');
+                configurarRestriccionesFecha();
+                mostrarMensajeFecha('');
                 document.getElementById('input-fecha-limite').value = fechaLimiteISO;
                 if (document.getElementById('input-fecha-limite').showPicker) {
                     document.getElementById('input-fecha-limite').showPicker();
@@ -364,13 +424,26 @@
         document.getElementById('btn-cancelar-fecha').addEventListener('click', () => {
             document.getElementById('fecha-modo-editar').classList.add('hidden');
             document.getElementById('fecha-modo-ver').classList.remove('hidden');
+            mostrarMensajeFecha('');
+            actualizarEstadoConfirmacion();
         });
 
         document.getElementById('btn-aplicar-fecha').addEventListener('click', () => {
             const nuevaFecha = document.getElementById('input-fecha-limite').value;
-            if (nuevaFecha) {
-                renderizarTarjetaFecha(tipoPrestamo, nuevaFecha);
+            const validacion = validarFechaSeleccionada(nuevaFecha);
+            if (!validacion.ok) {
+                mostrarMensajeFecha(validacion.mensaje);
+                return;
             }
+
+            renderizarTarjetaFecha(tipoPrestamo, nuevaFecha);
+            actualizarEstadoConfirmacion();
+        });
+
+        document.getElementById('input-fecha-limite').addEventListener('input', () => {
+            const validacion = validarFechaSeleccionada(document.getElementById('input-fecha-limite').value);
+            mostrarMensajeFecha(validacion.ok ? '' : validacion.mensaje);
+            actualizarEstadoConfirmacion();
         });
 
         // PASO 1: Selección de tipo
@@ -398,8 +471,14 @@
                 const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
                 if (tarjetaInfo) tarjetaInfo.remove();
 
+                librosSeleccionados = [];
+                document.getElementById('input-codigo').value = '';
+                document.getElementById('mensaje-busqueda').textContent = '';
+                renderizarLista();
+
                 // FASE 6: Configurar y mostrar la tarjeta visual dinámica
                 configurarFechaPorDefecto(tipoPrestamo);
+                actualizarEstadoConfirmacion();
 
                 document.getElementById('paso-formulario').scrollIntoView({ behavior: 'smooth' });
             });
@@ -420,16 +499,20 @@
                 mensajeBeneficiario.classList.add('hidden');
                 usuarioVerificado = valor;
                 if (tarjetaInfo) tarjetaInfo.remove();
+                actualizarEstadoConfirmacion();
                 return;
             }
 
             clearTimeout(debounceUsuario);
+            usuarioVerificado = null;
+            actualizarEstadoConfirmacion();
 
             if (valor.length < 5) {
                 avatarVerificado.classList.add('hidden');
                 mensajeBeneficiario.classList.add('hidden');
                 usuarioVerificado = null;
                 if (tarjetaInfo) tarjetaInfo.remove();
+                actualizarEstadoConfirmacion();
                 return;
             }
 
@@ -476,35 +559,141 @@
             `;
             document.getElementById('input-beneficiario').insertAdjacentHTML('afterend', tarjetaHTML);
         }
+
+        async function leerRespuestaJson(response) {
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                const texto = await response.text();
+                console.error('Respuesta no JSON:', response.status, texto);
+                return {};
+            }
+
+            try {
+                return await response.json();
+            } catch (error) {
+                console.error('No se pudo leer la respuesta JSON:', error);
+                return {};
+            }
+        }
+
+        function mensajePorEstado(status, data, contexto) {
+            if (status === 409) return data.mensaje || 'El registro ya se encuentra en uso.';
+            if (status === 404) return data.mensaje || (contexto === 'libro' ? 'Libro no encontrado.' : 'Usuario no encontrado.');
+            if (status === 400) return data.mensaje || 'Revisa los datos ingresados.';
+            if (status >= 500) return 'Error del servidor. Intentelo nuevamente.';
+            return data.mensaje || 'No se pudo completar la solicitud.';
+        }
+
+        function normalizarDUI(documento) {
+            const limpio = documento.replace(/[\s-]+/g, '');
+            if (/^\d{9}$/.test(limpio)) {
+                return `${limpio.slice(0, 8)}-${limpio.slice(8)}`;
+            }
+            return documento.trim();
+        }
+
+        function normalizarNIE(documento) {
+            return documento.replace(/[\s-]+/g, '').toUpperCase();
+        }
+
+        function validarDocumentoLocal(documento) {
+            const valor = documento.trim();
+            if (!valor) {
+                return { ok: false, documento: '', mensaje: 'Ingresa el documento.' };
+            }
+
+            if (tipoPrestamo === 'Profesor') {
+                const limpio = valor.replace(/[\s-]+/g, '');
+                if (!/^\d{9}$/.test(limpio)) {
+                    return { ok: false, documento: '', mensaje: 'El DUI debe tener 9 digitos, con o sin guion.' };
+                }
+                return { ok: true, documento: normalizarDUI(valor), mensaje: '' };
+            }
+
+            if (tipoPrestamo === 'Alumno') {
+                const limpio = normalizarNIE(valor);
+                if (!/^[A-Z0-9]{4,20}$/.test(limpio)) {
+                    return { ok: false, documento: '', mensaje: 'El formato del NIE no es valido.' };
+                }
+                return { ok: true, documento: limpio, mensaje: '' };
+            }
+
+            return { ok: true, documento: valor, mensaje: '' };
+        }
+
+        function actualizarEstadoConfirmacion() {
+            const btnConfirmar = document.getElementById('btn-confirmar');
+            const beneficiario = inputBeneficiario.value.trim();
+            const fechaOK = validarFechaSeleccionada(fechaLimiteISO).ok;
+            const librosOK = librosSeleccionados.length > 0;
+            let beneficiarioOK = false;
+
+            if (tipoPrestamo === 'Aula') {
+                beneficiarioOK = beneficiario.length > 0;
+            } else if (tipoPrestamo) {
+                const validacion = validarDocumentoLocal(beneficiario);
+                beneficiarioOK = Boolean(usuarioVerificado && validacion.ok && usuarioVerificado === validacion.documento);
+            }
+
+            btnConfirmar.disabled = !(tipoPrestamo && beneficiarioOK && librosOK && fechaOK);
+        }
+
+        function mostrarUsuarioNoRegistrado(documento) {
+            usuarioVerificado = null;
+            avatarVerificado.classList.add('hidden');
+            const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
+            const validacion = validarDocumentoLocal(documento);
+
+            if (!validacion.ok) {
+                mostrarErrorBeneficiario(validacion.mensaje);
+                return;
+            }
+
+            const documentoValidado = validacion.documento;
+            if (tarjetaInfo) tarjetaInfo.remove();
+
+            mensajeBeneficiario.innerHTML = `
+                <div class="flex items-center gap-2 text-rose-700">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span class="font-semibold">Usuario no registrado</span>
+                </div>
+                <p class="text-sm text-rose-600 mt-1">
+                    <a href="/usuarios/nuevo?documento=${encodeURIComponent(documentoValidado)}&tipo=${tipoPrestamo}"
+                       class="underline font-semibold hover:text-rose-800">
+                       <i class="fa-solid fa-user-plus mr-1"></i> Registrarlo como nuevo usuario
+                    </a>
+                </p>
+            `;
+            mensajeBeneficiario.className = 'mt-2 p-3 rounded-lg bg-rose-50 border border-rose-200';
+            mensajeBeneficiario.classList.remove('hidden');
+            actualizarEstadoConfirmacion();
+        }
+
         async function buscarUsuario(documento) {
             mensajeBeneficiario.classList.add('hidden');
             avatarVerificado.classList.add('hidden');
             const tarjetaInfo = document.getElementById('tarjeta-info-usuario');
+            const validacion = validarDocumentoLocal(documento);
 
-            // ✅ NUEVO: Validación estricta de formato ANTES de buscar
-            if (tipoPrestamo === 'Alumno') {
-                // Si tiene guión, es formato DUI, lo rechazamos para alumnos
-                if (documento.includes('-')) {
-                    mostrarErrorBeneficiario("Para Alumnos debes ingresar el NIE (sin guión). El formato DUI (00000000-0) no es válido aquí.");
-                    return;
-                }
-            } else if (tipoPrestamo === 'Profesor') {
-                // Validar formato exacto de DUI: 8 números, guión, 1 número
-                const regexDUI = /^\d{8}-\d{1}$/;
-                if (!regexDUI.test(documento)) {
-                    mostrarErrorBeneficiario("Para Profesores el DUI debe tener el formato exacto: 00000000-0");
-                    return;
-                }
+            if (!validacion.ok) {
+                mostrarErrorBeneficiario(validacion.mensaje);
+                return;
             }
 
+            const documentoValidado = validacion.documento;
+
             try {
-                const response = await fetch(`/usuarios/buscar_ajax?documento=${encodeURIComponent(documento)}`);
+                const response = await fetch(`/usuarios/buscar_ajax?documento=${encodeURIComponent(documentoValidado)}&tipo=${encodeURIComponent(tipoPrestamo)}`);
+                const data = await leerRespuestaJson(response);
 
                 if (!response.ok) {
-                    throw new Error(`Error del servidor: ${response.status}`);
+                    if (response.status === 404) {
+                        mostrarUsuarioNoRegistrado(documentoValidado);
+                    } else {
+                        mostrarErrorBeneficiario(mensajePorEstado(response.status, data, 'usuario'));
+                    }
+                    return;
                 }
-
-                const data = await response.json();
 
                 if (data.success) {
                     // ✅ Doble verificación: ¿El tipo de usuario coincide con el formulario?
@@ -513,11 +702,12 @@
                         return;
                     }
 
-                    usuarioVerificado = documento;
+                    usuarioVerificado = documentoValidado;
                     document.getElementById('nombre-verificado').textContent = data.usuario.nombre_completo;
                     avatarVerificado.classList.remove('hidden');
                     mensajeBeneficiario.classList.add('hidden');
                     mostrarTarjetaUsuario(data.usuario);
+                    actualizarEstadoConfirmacion();
                 } else {
                     usuarioVerificado = null;
                     avatarVerificado.classList.add('hidden');
@@ -540,7 +730,7 @@
                 }
             } catch (error) {
                 console.error('Error al buscar usuario:', error);
-                mostrarErrorBeneficiario("Error de conexión al verificar el usuario.");
+                mostrarErrorBeneficiario("No se pudo conectar con el servidor para verificar el usuario.");
             }
         }
 
@@ -559,26 +749,38 @@
     `;
             mensajeBeneficiario.className = 'mt-2 p-3 rounded-lg bg-rose-50 border border-rose-200';
             mensajeBeneficiario.classList.remove('hidden');
+            actualizarEstadoConfirmacion();
         }
 
         // PASO 3: Búsqueda AJAX de libros
         const inputCodigo = document.getElementById('input-codigo');
         const btnAgregar = document.getElementById('btn-agregar');
         const mensajeBusqueda = document.getElementById('mensaje-busqueda');
-        async function buscarLibro(codigo) {
-            if (!codigo.trim()) return;
 
-            mensajeBusqueda.textContent = '🔍 Buscando...';
-            mensajeBusqueda.className = 'text-xs text-slate-500 mt-1';
+        function mostrarMensajeBusqueda(mensaje, esError = false) {
+            mensajeBusqueda.textContent = mensaje;
+            mensajeBusqueda.className = esError
+                ? 'text-xs text-rose-500 mt-1 font-semibold'
+                : 'text-xs text-slate-500 mt-1';
+        }
+
+        async function buscarLibro(codigo) {
+            if (!codigo.trim()) {
+                mostrarMensajeBusqueda('Ingresa un codigo de libro.', true);
+                return;
+            }
+
+            mostrarMensajeBusqueda('Buscando...');
 
             try {
                 const response = await fetch(`/prestamos/buscar_libro?codigo=${encodeURIComponent(codigo)}`);
 
                 // ✅ NUEVO: Detectar si el servidor devolvió un error 500 (fallo de Python/SQL)
                 if (!response.ok) {
-                    const errorText = await response.text();
-                    console.error("🚨 ERROR REAL DEL SERVIDOR:", errorText); // Esto se verá en la consola F12
-                    throw new Error(`El servidor falló con código ${response.status}`);
+                    const data = await leerRespuestaJson(response);
+                    console.error('Error al buscar libro:', response.status, data);
+                    mostrarMensajeBusqueda(mensajePorEstado(response.status, data, 'libro'), true);
+                    return;
                 }
 
                 const data = await response.json();
@@ -592,9 +794,8 @@
                     mensajeBusqueda.className = 'text-xs text-rose-500 mt-1 font-semibold';
                 }
             } catch (error) {
-                console.error('🚨 Error detallado en el navegador:', error);
-                mensajeBusqueda.textContent = '❌ Error al buscar. Abre la consola (F12) para ver el motivo real.';
-                mensajeBusqueda.className = 'text-xs text-rose-500 mt-1 font-semibold';
+                console.error('Error detallado al buscar libro:', error);
+                mostrarMensajeBusqueda('No se pudo conectar con el servidor para buscar el libro.', true);
             }
         }
         btnAgregar.addEventListener('click', () => buscarLibro(inputCodigo.value));
@@ -610,12 +811,12 @@
             const maxLibros = limites[tipoPrestamo];
 
             if (librosSeleccionados.length >= maxLibros) {
-                alert(`⚠️ Límite alcanzado: máximo ${maxLibros} libros`);
+                mostrarMensajeBusqueda(`Limite alcanzado: maximo ${maxLibros} libros.`, true);
                 return;
             }
 
             if (librosSeleccionados.some(l => l.codigo === libro.codigo)) {
-                alert('⚠️ Este libro ya está en la lista');
+                mostrarMensajeBusqueda('Este libro ya esta en la lista.', true);
                 return;
             }
 
@@ -627,10 +828,9 @@
         function renderizarLista() {
             const lista = document.getElementById('lista-libros');
             const contador = document.getElementById('contador-libros');
-            const btnConfirmar = document.getElementById('btn-confirmar');
 
             contador.textContent = librosSeleccionados.length;
-            btnConfirmar.disabled = librosSeleccionados.length === 0;
+            actualizarEstadoConfirmacion();
 
             if (librosSeleccionados.length === 0) {
                 lista.innerHTML = '<p class="text-slate-400 text-sm italic">Aún no has agregado libros...</p>';
@@ -680,6 +880,12 @@
                 return;
             }
 
+            const validacionFecha = validarFechaSeleccionada(fechaLimiteISO);
+            if (!validacionFecha.ok) {
+                mostrarMensajeFecha(validacionFecha.mensaje);
+                return;
+            }
+
             const btnConfirmar = document.getElementById('btn-confirmar');
             btnConfirmar.disabled = true;
             btnConfirmar.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Procesando...';
@@ -691,26 +897,27 @@
                     body: JSON.stringify({
                         tipo_prestamo: tipoPrestamo,
                         beneficiario: beneficiario,
-                        // FASE 7: Envía la fecha automática o la modificada en formato DD/MM/YYYY
-                        fecha_limite: formatearFechaDDMMAAAA(fechaLimiteISO),
+                        fecha_limite: fechaLimiteISO,
                         libros: librosSeleccionados.map(l => l.codigo)
                     })
                 });
 
-                const data = await response.json();
+                const data = await leerRespuestaJson(response);
 
-                if (data.success) {
+                if (response.ok && data.success) {
                     alert(`✅ ${data.mensaje}`);
                     window.location.href = '/';
                 } else {
-                    alert(`❌ ${data.mensaje}`);
+                    alert(`❌ ${mensajePorEstado(response.status, data, 'prestamo')}`);
                     btnConfirmar.disabled = false;
                     btnConfirmar.innerHTML = '<i class="fa-solid fa-check"></i> Confirmar Préstamo';
+                    actualizarEstadoConfirmacion();
                 }
             } catch (error) {
                 alert('❌ Error de conexión');
                 btnConfirmar.disabled = false;
                 btnConfirmar.innerHTML = '<i class="fa-solid fa-check"></i> Confirmar Préstamo';
+                actualizarEstadoConfirmacion();
             }
         });
 

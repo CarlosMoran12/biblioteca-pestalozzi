@@ -57,16 +57,69 @@ def registrar_usuario():
 def buscar_usuario_ajax():
     """Endpoint AJAX para buscar usuario por documento con estadísticas"""
     documento = request.args.get('documento', '').strip()
+    tipo_solicitado = request.args.get('tipo', '').strip()
     
     if not documento:
-        return jsonify({'success': False, 'mensaje': 'Documento vacío'}), 400
+        return jsonify({
+            'success': False,
+            'encontrado': False,
+            'mensaje': 'Documento vacio.'
+        }), 400
+
+    if tipo_solicitado not in ('Alumno', 'Profesor'):
+        return jsonify({
+            'success': False,
+            'encontrado': False,
+            'mensaje': 'Tipo de usuario invalido.'
+        }), 400
     
-    usuario = UsuariosRepository.buscar_por_documento(documento)
+    if tipo_solicitado:
+        valido, documento_busqueda, mensaje = UsuariosRepository.validar_documento_para_tipo(
+            documento,
+            tipo_solicitado
+        )
+        if not valido:
+            return jsonify({
+                'success': False,
+                'encontrado': False,
+                'mensaje': mensaje
+            }), 400
+    else:
+        documento_busqueda = documento
+
+    try:
+        usuario = UsuariosRepository.buscar_por_documento(documento_busqueda)
+    except Exception as error:
+        print(f"Error al verificar usuario: {error}")
+        return jsonify({
+            'success': False,
+            'encontrado': False,
+            'mensaje': 'No se pudo verificar el usuario.'
+        }), 500
+
+    if usuario and tipo_solicitado and usuario.get('tipo_usuario') != tipo_solicitado:
+        tipo_real = str(usuario.get('tipo_usuario') or 'usuario').lower()
+        tipo_esperado = tipo_solicitado.lower()
+        return jsonify({
+            'success': False,
+            'encontrado': False,
+            'mensaje': f'El documento corresponde a un {tipo_real}, no a un {tipo_esperado}.'
+        }), 409
     
     if usuario:
         # Calcular estadísticas del usuario
         db = get_db()
+        if not db:
+            return jsonify({
+                'success': False,
+                'encontrado': False,
+                'mensaje': 'No se pudo verificar el usuario.'
+            }), 500
+
         cur = db.cursor(cursor_factory=RealDictCursor)
+        documento_normalizado = UsuariosRepository.normalizar_documento(
+            usuario['documento_identidad']
+        )
         
         try:
             # 1. Total de libros prestados actualmente (préstamos activos)
@@ -74,19 +127,20 @@ def buscar_usuario_ajax():
                 SELECT COUNT(pd.codigo_libro) as total_libros_prestados
                 FROM prestamos p
                 LEFT JOIN prestamo_detalles pd ON p.id = pd.prestamo_id
-                WHERE p.beneficiario = %s AND p.estado = 'Activo'
-            """, (documento,))
+                WHERE REPLACE(REPLACE(UPPER(p.beneficiario), '-', ''), ' ', '') = %s
+                  AND p.estado = 'Activo'
+            """, (documento_normalizado,))
             resultado = cur.fetchone()
             total_libros = int(resultado['total_libros_prestados']) if resultado else 0
             
             # 2. Calcular multas (días de mora acumulados)
             cur.execute("""
-                SELECT COALESCE(SUM(EXTRACT(DAY FROM (CURRENT_DATE - p.fecha_devolucion_limite))), 0) as dias_mora_total
+                SELECT COALESCE(SUM(CURRENT_DATE - p.fecha_devolucion_limite), 0) as dias_mora_total
                 FROM prestamos p
-                WHERE p.beneficiario = %s 
+                WHERE REPLACE(REPLACE(UPPER(p.beneficiario), '-', ''), ' ', '') = %s
                   AND p.estado = 'Activo' 
                   AND p.fecha_devolucion_limite < CURRENT_DATE
-            """, (documento,))
+            """, (documento_normalizado,))
             resultado = cur.fetchone()
             multas = int(resultado['dias_mora_total']) if resultado else 0
             
@@ -96,8 +150,8 @@ def buscar_usuario_ajax():
                 SELECT 
                     MAX(fecha_salida) as ultima_fecha
                 FROM prestamos
-                WHERE beneficiario = %s
-            """, (documento,))
+                WHERE REPLACE(REPLACE(UPPER(beneficiario), '-', ''), ' ', '') = %s
+            """, (documento_normalizado,))
             resultado = cur.fetchone()
             
             if resultado and resultado['ultima_fecha']:
@@ -122,13 +176,28 @@ def buscar_usuario_ajax():
                     dias_ultimo = f"Hace {diferencia.days} días"
             else:
                 dias_ultimo = 'N/A'
+        except Exception as error:
+            print(f"Error al calcular estadisticas del usuario: {error}")
+            return jsonify({
+                'success': False,
+                'encontrado': False,
+                'mensaje': 'No se pudo verificar el usuario.'
+            }), 500
         finally:
             cur.close()
         
         return jsonify({
             'success': True,
+            'encontrado': True,
+            'id': usuario['id'],
+            'nombre': usuario['nombre'],
+            'apellido': usuario['apellido'],
+            'nombre_completo': f"{usuario['nombre']} {usuario['apellido']}",
+            'tipo_usuario': usuario['tipo_usuario'],
             'usuario': {
                 'id': usuario['id'],
+                'documento': usuario['documento_identidad'],
+                'documento_normalizado': documento_normalizado,
                 'nombre_completo': f"{usuario['nombre']} {usuario['apellido']}",
                 'tipo': usuario['tipo_usuario'],
                 'grado': usuario.get('grado', ''),
@@ -141,7 +210,8 @@ def buscar_usuario_ajax():
     else:
         return jsonify({
             'success': False,
-            'mensaje': 'Usuario no encontrado'
+            'encontrado': False,
+            'mensaje': f'{tipo_solicitado} no registrado.'
         }), 404
 @usuarios_bp.route('/lista')
 def lista_usuarios():

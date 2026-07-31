@@ -67,21 +67,66 @@ class PrestamosRepository:
         if not db:
             return False, "Error de conexión"
         
-        if not PrestamosRepository.validar_limite_libros(tipo_prestamo, len(codigos_libros)):
+        if tipo_prestamo not in PrestamosRepository.LIMITES:
+            return False, "Tipo de prestamo invalido"
+
+        codigos_limpios = []
+        codigos_vistos = set()
+        for codigo in codigos_libros:
+            codigo_limpio = str(codigo or "").strip()
+            if not codigo_limpio:
+                return False, "La lista contiene un codigo de libro vacio"
+            if codigo_limpio in codigos_vistos:
+                return False, f"El libro {codigo_limpio} ya fue agregado a este prestamo"
+
+            codigos_vistos.add(codigo_limpio)
+            codigos_limpios.append(codigo_limpio)
+
+        if not PrestamosRepository.validar_limite_libros(tipo_prestamo, len(codigos_limpios)):
             max_libros = PrestamosRepository.LIMITES[tipo_prestamo]['max_libros']
             return False, f"Límite excedido: máximo {max_libros} libros"
         
-        cur = db.cursor()
+        cur = db.cursor(cursor_factory=RealDictCursor)
         try:
+            cur.execute("""
+                SELECT l.codigo, l.titulo,
+                       CASE
+                           WHEN EXISTS (
+                               SELECT 1
+                               FROM prestamo_detalles pd
+                               JOIN prestamos p ON pd.prestamo_id = p.id
+                               WHERE pd.codigo_libro = l.codigo
+                                 AND p.estado = 'Activo'
+                           ) THEN TRUE
+                           ELSE FALSE
+                       END as prestado
+                FROM libros l
+                WHERE l.codigo = ANY(%s)
+                FOR UPDATE OF l
+            """, (codigos_limpios,))
+
+            libros = cur.fetchall()
+            libros_por_codigo = {libro['codigo']: libro for libro in libros}
+
+            for codigo in codigos_limpios:
+                if codigo not in libros_por_codigo:
+                    db.rollback()
+                    return False, f"Libro no encontrado: {codigo}"
+
+            for libro in libros:
+                if libro['prestado']:
+                    db.rollback()
+                    return False, f"El libro \"{libro['titulo']}\" ya esta prestado"
+
             cur.execute("""
                 INSERT INTO prestamos (tipo_prestamo, beneficiario, fecha_devolucion_limite, estado)
                 VALUES (%s, %s, %s, 'Activo')
                 RETURNING id
             """, (tipo_prestamo, beneficiario, fecha_limite))
             
-            prestamo_id = cur.fetchone()[0]
+            prestamo_id = cur.fetchone()['id']
             
-            for codigo in codigos_libros:
+            for codigo in codigos_limpios:
                 cur.execute("""
                     INSERT INTO prestamo_detalles (prestamo_id, codigo_libro)
                     VALUES (%s, %s)
@@ -89,11 +134,12 @@ class PrestamosRepository:
                 """, (prestamo_id, codigo))
             
             db.commit()
-            return True, f"Préstamo #{prestamo_id} registrado con {len(codigos_libros)} libro(s)"
+            return True, f"Préstamo #{prestamo_id} registrado con {len(codigos_limpios)} libro(s)"
             
         except Exception as e:
             db.rollback()
-            return False, f"Error: {str(e)}"
+            print(f"Error al insertar prestamo: {e}")
+            return False, "Error interno al registrar el prestamo"
         finally:
             cur.close()
     

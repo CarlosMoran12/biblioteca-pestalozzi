@@ -105,6 +105,7 @@ def create_app(config_class=Config):
             "prestamos.nuevo_prestamo_form",
             "prestamos.buscar_libro_ajax",
             "prestamos.registrar_prestamo",
+            "usuarios.buscar_usuario_ajax",
         }
 
         if endpoint in rutas_permitidas_consulta:
