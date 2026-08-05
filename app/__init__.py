@@ -1,6 +1,3 @@
-
-
-
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from config import Config
 from psycopg2 import pool
@@ -141,13 +138,15 @@ def create_app(config_class=Config):
     # =========================================================
     try:
         app.db_pool = pool.ThreadedConnectionPool(
-            minconn=5,
-            maxconn=20,
+            minconn=1,
+            maxconn=5,
             host=app.config["DB_HOST"],
             port=app.config["DB_PORT"],
             dbname=app.config["DB_NAME"],
             user=app.config["DB_USER"],
             password=app.config["DB_PASSWORD"],
+            sslmode=app.config["DB_SSLMODE"],
+            connect_timeout=15,
             client_encoding="utf8",
         )
 
